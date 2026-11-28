@@ -107,16 +107,18 @@ class MermaidNodeView implements NodeView {
     });
     this.textarea.addEventListener('keydown', (event) => {
       if (event.isComposing) return;
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopPropagation();
-        this.closeEditor(true);
-        return;
-      }
       if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
         event.preventDefault();
         event.stopPropagation();
         this.commitSource();
+      }
+    });
+    this.editorContainer.addEventListener('keydown', (event) => {
+      if (event.isComposing) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        this.closeEditor(true);
       }
     });
 

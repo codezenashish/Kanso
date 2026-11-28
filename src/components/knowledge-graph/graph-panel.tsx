@@ -1,7 +1,8 @@
 import { tagKey } from '@/lib/note-tags';
 import { useMemo, useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
-import { Maximize2, X } from 'lucide-react';
+import { Cancel01Icon, Maximize02Icon } from '@hugeicons/core-free-icons';
+import { AppIcon } from '@/components/ui/app-icon';
 import { Button } from '@/components/ui/button';
 import type { WikiIndex } from '@/lib/wiki-index';
 import { GraphCanvas } from './graph-canvas';
@@ -127,7 +128,7 @@ export default function GraphPanel({ expanded, setExpanded, ...props }: GraphPan
         <div className="flex items-center justify-between">
           <h2 className="text-xs font-medium">Local graph</h2>
           <Dialog.Trigger render={<Button variant="ghost" size="icon-xs" />} aria-label="Open workspace graph" title="Open workspace graph">
-            <Maximize2 aria-hidden="true" />
+            <AppIcon icon={Maximize02Icon} />
           </Dialog.Trigger>
         </div>
         {!expanded && (
@@ -157,7 +158,7 @@ export default function GraphPanel({ expanded, setExpanded, ...props }: GraphPan
               ))}
             </div>
             <Dialog.Close render={<Button variant="ghost" size="icon-sm" />} aria-label="Close workspace graph">
-              <X aria-hidden="true" />
+              <AppIcon icon={Cancel01Icon} />
             </Dialog.Close>
           </div>
           {expanded && (

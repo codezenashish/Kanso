@@ -31,6 +31,7 @@ export const pickMarkdownImport = (folders: boolean) => invoke<ImportBatch | nul
 export const exportMarkdownFiles = (entries: ExportEntry[]) => invoke<ExportReport | null>('export_markdown_files', { entries });
 
 function componentIsSafe(part: string) {
+  // oxlint-disable-next-line no-control-regex -- Reject control characters in user-supplied names.
   return !!part && part !== '.' && part !== '..' && !/[\\/\u0000-\u001f\u007f]/.test(part);
 }
 
@@ -152,8 +153,9 @@ function sidebarMarkdown(node: WorkspaceNode, issues: string[], path: string) {
 }
 
 function portableName(raw: string) {
+  // oxlint-disable-next-line no-control-regex -- Reject control characters in user-supplied names.
   let name = raw.replace(/[<>:"/\\|?*\u0000-\u001f\u007f]/g, '_').replace(/[. ]+$/, '') || 'Untitled';
-  if (/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(name) || name.toLowerCase() === assetFolder) name = '_' + name;
+  if (/^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(name) || name.toLowerCase() === assetFolder) name = '_' + name;
   const encoder = new TextEncoder();
   if (encoder.encode(name).length > 190) {
     const extension = /\.[a-z0-9]{1,12}$/i.exec(name)?.[0] ?? '';

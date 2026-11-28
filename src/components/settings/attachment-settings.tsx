@@ -5,11 +5,7 @@ import {
   attachmentErrorMessage, cleanupAttachmentStorage, exportAttachmentBackup,
   loadAttachmentStorage, restoreAttachmentBackup, type AttachmentStorage,
 } from '@/lib/database/attachment-database';
-
-export type AttachmentSettingsProps = {
-  onPrepareAttachmentOperation: () => Promise<boolean>;
-  onReloadWorkspace: () => Promise<boolean>;
-};
+import { useWorkspaceStore } from '@/stores/workspace-store';
 
 const formatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
 
@@ -47,7 +43,9 @@ function ConfirmAttachmentAction({ disabled, label, title, description, destruct
   );
 }
 
-export function AttachmentSettings({ onPrepareAttachmentOperation, onReloadWorkspace, onBusyChange }: AttachmentSettingsProps & { onBusyChange: (busy: boolean) => void }) {
+export function AttachmentSettings({ onBusyChange }: { onBusyChange: (busy: boolean) => void }) {
+  const flushWorkspace = useWorkspaceStore((state) => state.flushWorkspace);
+  const reloadWorkspace = useWorkspaceStore((state) => state.initialize);
   const [storage, setStorage] = useState<AttachmentStorage>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -68,7 +66,7 @@ export function AttachmentSettings({ onPrepareAttachmentOperation, onReloadWorks
     onBusyChange(true);
     setMessage('');
     try {
-      if (action !== 'refresh' && !await onPrepareAttachmentOperation()) {
+      if (action !== 'refresh' && !await flushWorkspace()) {
         setMessage('Save the workspace before continuing.');
         return;
       }
@@ -81,7 +79,7 @@ export function AttachmentSettings({ onPrepareAttachmentOperation, onReloadWorks
       } else if (action === 'restore') {
         const restored = await restoreAttachmentBackup();
         if (restored !== null) {
-          const reloaded = await onReloadWorkspace();
+          const reloaded = await reloadWorkspace();
           if (mounted.current) setMessage(reloaded ? `Restored notes: ${restored}.` : 'The backup was restored. Reopen Kanso to see the notes.');
           if (mounted.current) setStorage(await loadAttachmentStorage());
         }

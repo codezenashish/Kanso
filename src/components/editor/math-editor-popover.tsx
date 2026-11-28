@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Trash2 } from 'lucide-react';
+import { Delete02Icon } from '@hugeicons/core-free-icons';
+import { AppIcon } from '@/components/ui/app-icon';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { renderLatex } from './math-render';
@@ -121,6 +122,12 @@ function MathEditorContent({ session }: MathEditorPopoverProps) {
         top: placement.top !== undefined ? `${placement.top}px` : undefined,
         bottom: placement.bottom !== undefined ? `${placement.bottom}px` : undefined,
       }}
+      onKeyDown={(event) => {
+        if (event.nativeEvent.isComposing || event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        session.cancel();
+      }}
     >
       <div className="flex items-center justify-between gap-2">
         {session.isNew ? (
@@ -163,7 +170,7 @@ function MathEditorContent({ session }: MathEditorPopoverProps) {
             className="text-muted-foreground hover:bg-destructive/15 hover:text-destructive"
             onClick={() => session.remove?.()}
           >
-            <Trash2 aria-hidden="true" />
+            <AppIcon icon={Delete02Icon} />
           </Button>
         )}
       </div>

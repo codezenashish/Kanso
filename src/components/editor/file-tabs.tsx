@@ -1,5 +1,6 @@
 import { ContextMenu } from '@base-ui/react/context-menu';
-import { FileText, Pin, X } from 'lucide-react';
+import { Cancel01Icon, FileTextIcon, PinIcon } from '@hugeicons/core-free-icons';
+import { AppIcon } from '@/components/ui/app-icon';
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { cn } from '@/lib/utils';
 import { menuItemClass, menuPopupClass, menuPositionerClass } from '@/components/ui/menu-styles';
@@ -107,7 +108,7 @@ export function FileTabs({ files, activeId, actions }: FileTabsProps) {
               onClick={() => actions.select(file.id)}
               onKeyDown={openTabMenu}
             >
-              {file.pinned ? <Pin aria-label="Pinned" className="size-4 shrink-0" /> : <FileText aria-hidden="true" className="size-4 shrink-0" />}
+              {file.pinned ? <AppIcon icon={PinIcon} aria-label="Pinned" size="regular" /> : <AppIcon icon={FileTextIcon} size="regular" />}
               <span className="truncate">{file.name}</span>
             </button>
             <button
@@ -116,7 +117,7 @@ export function FileTabs({ files, activeId, actions }: FileTabsProps) {
               title={`Close ${file.name}`}
               onClick={() => actions.close(file.id)}
             >
-              <X aria-hidden="true" className="size-4" />
+              <AppIcon icon={Cancel01Icon} size="regular" />
             </button>
           </ContextMenu.Trigger>
           <ContextMenu.Portal>

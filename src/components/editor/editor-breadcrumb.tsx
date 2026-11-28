@@ -1,5 +1,6 @@
 import { Menu } from '@base-ui/react/menu';
-import { Archive, ChevronRight, Ellipsis } from 'lucide-react';
+import { ArchiveIcon, ArrowRight01Icon, MoreHorizontalIcon } from '@hugeicons/core-free-icons';
+import { AppIcon } from '@/components/ui/app-icon';
 import { useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { menuItemClass, menuPopupClass, menuPositionerClass } from '@/components/ui/menu-styles';
@@ -12,7 +13,7 @@ export type EditorLocation = {
 };
 
 const crumbClass = 'min-w-0 rounded px-1 text-left hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sidebar-ring';
-const separatorClass = 'size-3 shrink-0 text-muted-foreground';
+const separatorClass = 'text-muted-foreground';
 
 export function EditorBreadcrumb({ location, onReveal }: { location: EditorLocation; onReveal: (id: string) => void }) {
   const { folders, note, archived } = location;
@@ -29,7 +30,7 @@ export function EditorBreadcrumb({ location, onReveal }: { location: EditorLocat
               <Menu.Trigger
                 className={cn(crumbClass, 'grid size-6 place-items-center text-muted-foreground')}
                 aria-label="Show parent folders" title={fullPath}>
-                <Ellipsis aria-hidden="true" className="size-4" />
+                <AppIcon icon={MoreHorizontalIcon} size="regular" />
               </Menu.Trigger>
               <Menu.Portal>
                 <Menu.Positioner align="start" sideOffset={4} className={menuPositionerClass}>
@@ -49,7 +50,7 @@ export function EditorBreadcrumb({ location, onReveal }: { location: EditorLocat
                 </Menu.Positioner>
               </Menu.Portal>
             </Menu.Root>
-            <ChevronRight aria-hidden="true" className={separatorClass} />
+            <AppIcon icon={ArrowRight01Icon} size="small" className={separatorClass} />
           </li>
         )}
         {lastFolders.map(({ id, name, path }) => (
@@ -58,7 +59,7 @@ export function EditorBreadcrumb({ location, onReveal }: { location: EditorLocat
               title={path} aria-label={`Reveal folder ${path}`} onClick={() => onReveal(id)}>
               {name}
             </button>
-            <ChevronRight aria-hidden="true" className={separatorClass} />
+            <AppIcon icon={ArrowRight01Icon} size="small" className={separatorClass} />
           </li>
         ))}
         <li className="min-w-0 flex-1">
@@ -66,7 +67,7 @@ export function EditorBreadcrumb({ location, onReveal }: { location: EditorLocat
             aria-label={`Reveal ${archived ? 'archived note' : 'note'} ${fullPath}`}
             className={cn(crumbClass, 'flex h-6 max-w-full items-center gap-1 font-medium')}
             onClick={() => onReveal(note.id)}>
-            {archived && <Archive aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />}
+            {archived && <AppIcon icon={ArchiveIcon} size="small" className="text-muted-foreground" />}
             <span className="truncate">{note.name}</span>
           </button>
         </li>

@@ -39,6 +39,7 @@ type MarkdownEditorProps = {
   sourceLabel?: string;
   wiki: WikiEditorActions;
   onChange: (value: string) => void;
+  onCursorOffset?: (offset: number) => void;
 };
 
 const clipboardExtensions: Record<string, string> = {
@@ -63,7 +64,7 @@ function placeSourceSelection(source: SourceEditorView, selection: SourceSelecti
   source.dispatch({ selection: range, effects: SourceEditorView.scrollIntoView(range, { y: 'center' }) });
 }
 
-export function MarkdownEditor({ ref, noteId, onPrepareAttachment, value, view, layout, onChangeLayout, sourceLabel, wiki, onChange }: MarkdownEditorProps) {
+export function MarkdownEditor({ ref, noteId, onPrepareAttachment, value, view, layout, onChangeLayout, sourceLabel, wiki, onChange, onCursorOffset }: MarkdownEditorProps) {
   const [sourceRange, setSourceRange] = useState({ start: 0, end: 0 });
   const sourceSnapshot = useMemo(() => ({ value, range: sourceRange }), [value, sourceRange]);
   const { value: deferredSource, range: deferredRange } = useDeferredValue(sourceSnapshot);
@@ -88,8 +89,9 @@ export function MarkdownEditor({ ref, noteId, onPrepareAttachment, value, view, 
   const sourceEditor = useSourceEditor({
     active: view === 'source',
     value, label: sourceLabel, host: sourceHost, wiki, onChange,
-    onSelection(start, end) {
+    onSelection(start, end, head) {
       setSourceRange((previous) => previous.start === start && previous.end === end ? previous : { start, end });
+      onCursorOffset?.(originalSourceOffset(value, head));
     },
     publishWiki: setWikiMenu,
     publishWikiPreview: setWikiPreview,
@@ -101,6 +103,7 @@ export function MarkdownEditor({ ref, noteId, onPrepareAttachment, value, view, 
     mapAttachmentPosition: (mapping) => attachments.mapPosition('document', (position) => mapping.map(position, 1)),
     host: visualHost,
     value, wiki, onChange,
+    onCursorOffset,
     publishWikiMenu: setWikiMenu,
     publishWikiPreview: setWikiPreview,
     publishSlashMenu: setSlashMenu,

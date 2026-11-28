@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { FilePlus2, FileText } from 'lucide-react';
+import { FileAddIcon, FileTextIcon } from '@hugeicons/core-free-icons';
+import { AppIcon } from '@/components/ui/app-icon';
 import { cn } from '@/lib/utils';
 import type { WikiNote } from '@/lib/wiki-index';
 
@@ -36,7 +37,7 @@ export function wikiActiveDescendantId(menu: Pick<WikiMenu, 'results' | 'create'
 }
 
 export function matchWikiInput(prefix: string, cursor: number, suffix = ''): WikiMatch | null {
-  const match = /(^|[^\\\[])\[\[([^\[\]|\\\r\n]*)(?:\\?\|([^\[\]|\r\n]*))?$/.exec(prefix);
+  const match = /(^|[^\\[])\[\[([^[\]|\\\r\n]*)(?:\\?\|([^[\]|\r\n]*))?$/.exec(prefix);
   if (!match) return null;
   const from = cursor - match[0].length + match[1].length;
   return { from, to: cursor + (suffix.startsWith(']]') ? 2 : 0), query: match[2], alias: match[3] ?? null };
@@ -78,7 +79,7 @@ export function WikiSuggestionMenu({ menu }: { menu: WikiMenu }) {
           className={cn('group flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground', index === menu.selected && 'bg-accent text-accent-foreground')}
           onClick={() => menu.choose(note)}
         >
-          <FileText aria-hidden="true" className="size-4 shrink-0" />
+          <AppIcon icon={FileTextIcon} size="regular" />
           <span className="min-w-0">
             <span className="block wrap-anywhere">{note.name}</span>
             {note.target !== note.name && <span className="block wrap-anywhere text-xs text-muted-foreground group-hover:text-accent-foreground group-aria-selected:text-accent-foreground">{note.path}</span>}
@@ -98,7 +99,7 @@ export function WikiSuggestionMenu({ menu }: { menu: WikiMenu }) {
           )}
           onClick={() => menu.chooseCreate()}
         >
-          <FilePlus2 aria-hidden="true" className="size-4 shrink-0 text-primary" />
+          <AppIcon icon={FileAddIcon} size="regular" className="text-primary" />
           <span className="min-w-0">
             <span className="block font-medium wrap-anywhere">Create note</span>
             <span className="block text-xs text-muted-foreground wrap-anywhere group-hover:text-accent-foreground group-aria-selected:text-accent-foreground">{menu.create.path}</span>

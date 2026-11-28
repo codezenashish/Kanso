@@ -128,7 +128,7 @@ export class MarkdownSerializerState {
     const lines = text.split('\n');
     for (let i = 0; i < lines.length; i++) {
       this.write();
-      if (!escape && lines[i][0] === '[' && /!$/.test(this.last)) {
+      if (!escape && lines[i][0] === '[' && this.last.endsWith('!')) {
         let escaped = this.last.length > 1 && this.last[this.last.length - 2] === '\\';
         if (escaped) {
           let backslashes = 1;

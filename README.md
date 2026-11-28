@@ -1,92 +1,67 @@
-# 🍃 Kanso (簡素)
+# Kanso
 
-> **Distraction-free, blazingly fast local-first markdown workspace powered by Rust & Tauri.**
+Kanso is a local-first desktop Markdown workspace for notes and technical writing. Notes, folders, tabs, tags, links, attachments, and version snapshots live on your device. Writing and local search work without an account or network connection. External links and remote images require network access.
 
-[![Tauri v2](https://img.shields.io/badge/Tauri-v2-blue?logo=tauri)](https://tauri.app/)
-[![Rust](https://img.shields.io/badge/Built%20with-Rust-orange?logo=rust)](https://www.rust-lang.org/)
-[![React 19](https://img.shields.io/badge/React-19-61dafb?logo=react)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-Ready-3178c6?logo=typescript)](https://www.typescriptlang.org/)
-[![License](https://img.shields.io/badge/License-GPL--3.0-green.svg)](LICENSE)
+![Kanso workspace with the note explorer, Markdown source editor, and note details rail](docs/screenshots/workspace.png)
 
----
+## Features
 
+- Write in a visual editor or edit Markdown source. Use tables, code blocks, LaTeX, Mermaid, callouts, footnotes, and wiki links.
+- Organize notes in folders, pin tabs, tag and star notes, work from templates, and recover notes from Trash.
+- Search across the workspace, browse outlines and backlinks, and explore links in a local knowledge graph.
+- Import and export Markdown, manage local attachments, restore note versions, and export portable backups.
 
+Kanso uses React, TypeScript, Vite, Tailwind CSS, Hugeicons, CodeMirror, and Tiptap in the frontend. Tauri 2 and Rust provide native integration. SQLx manages SQLite with write-ahead logging, foreign keys, and versioned migrations.
 
-**Kanso (簡素)** is a lightweight, privacy-focused desktop notes and technical documentation editor. Inspired by the Japanese Zen principle of simplicity and clutter-free focus, Kanso delivers the power of modern note-taking with the speed and efficiency of a native Rust backend.
+## Install
 
-Zero cloud lock-in, zero bloatware—just you and your thoughts.
+### Arch Linux (x86-64)
 
----
+On an up-to-date Arch system, install the build dependencies and use the included makepkg recipe.
 
-## Implemented Features
+~~~bash
+sudo pacman -S --needed base-devel git nodejs pnpm rustup gtk3 webkit2gtk-4.1 libayatana-appindicator librsvg xdg-utils
+rustup default stable
+git clone https://github.com/codezenashish/Kanso.git
+cd Kanso/packaging/arch
+makepkg -si
+kanso
+~~~
 
-### Dual-Mode Markdown Editor
-- **Visual & Source Modes:** Edit seamlessly in **Visual** mode (Tiptap over ProseMirror) or **Source** mode (CodeMirror 6 with Markdown/YAML highlighting), with lossless Markdown serialization and undo/redo history.
-- **Formatting & Productivity:** Toolbar, slash command menu (`/`), and floating selection toolbar for rapid formatting.
-- **Rich Syntax Support:**
-  - Inline styles: bold, italic, underline, strikethrough, `==highlight==`, `^superscript^`, `~subscript~`, inline code, and links.
-  - Code blocks powered by `lowlight` (JavaScript, TypeScript, Python, Rust, HTML, CSS, JSON, YAML, SQL, Bash) with language selector, copy button, optional line numbers, and word-wrap toggle.
-  - Content-adaptive tables with automatic wrapping and horizontal scroll overflow.
-  - Inline (`$...$`) and block (`$$...$$`) KaTeX math rendering.
-  - Interactive Mermaid diagram rendering (`flowchart`, `sequenceDiagram`, `stateDiagram`, etc.) with editable source.
-  - Callout blocks (`NOTE`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`), Markdown footnotes (`[^1]`), and collapsible heading sections.
-  - Wiki links (`[[Note|Alias]]`) with autocomplete suggestions and broken-link indicators.
+Use an existing compatible Rust toolchain if you have one. Building from source requires network access to download dependencies.
 
-### Workspace, Navigation & Knowledge Graph
-- Hierarchical folders and notes with multi-tab editing, Archive, Trash, Starred, and Templates views.
-- Command/note switcher (`Ctrl+K`), new note shortcut (`Ctrl+N`), document scroll navigator, and Right Sidebar (**Outline** & **Connections**).
-- Interactive 2D Knowledge Graph (`react-force-graph-2d` + `d3-force`) visualizing workspace links.
+### Windows (x86-64)
 
-### Settings & Preferences
-- Keyboard-accessible **Settings** dialog (`Escape`, focus trapping, section search) with **General**, **Appearance**, **Editor**, **Keyboard Shortcuts**, **Files & Attachments**, **Version History**, and **About** sections.
-- Single typed `localStorage` settings store (`kanso-settings`) with recovery from malformed storage and migration from legacy keys.
-- Live appearance controls for Light/Dark theme, editor font family (Sans, Serif, Mono), font size, line height, and content width across both Visual and Source modes, plus confirmation-guarded reset to defaults.
+The installer workflow targets Windows x64. Windows installation and runtime compatibility are pending verification. When a verified release is published, download one installer from [GitHub Releases](https://github.com/codezenashish/Kanso/releases). In PowerShell, run one of the following with the downloaded filename.
 
-### Managed Local Attachments & Portable Backups
-- **SQLite & Content-Addressed Storage:** Managed local attachment store under the app data directory (`0003_attachments.sql`, `0004_attachment_retention.sql`) with stable attachment IDs, SHA-256 deduplicated blobs, and safe path/MIME/magic-byte validation (PNG, JPEG, GIF, WebP, PDF, and plain UTF-8 text up to 25 MiB).
-- **Editor Integration:** Insert via toolbar picker, drag-and-drop, or clipboard paste. Images support editable alt text, captions, percentage width, and alignment persisted in Markdown-compatible syntax (`attachment:<id>`). PDFs and text files render attachment cards with safe OS-level opening.
-- **Lifecycle & Portability:** Cross-note and version-pinned reference tracking prevents premature deletion. Settings displays storage usage, supports confirmation-guarded orphan cleanup, and provides portable folder backups (`workspace.json`, `notes/*.md` with relative `../attachments/...` links, `attachments/`, and version history) alongside non-destructive backup restore into a **Recovered workspace** folder.
+~~~powershell
+Start-Process ".\<downloaded-installer>.exe" -Wait
+msiexec.exe /i ".\<downloaded-installer>.msi"
+~~~
 
-### Per-Note Version History
-- **SQLite Snapshots:** Additive migration (`0005_note_versions.sql`) captures periodic deduplicated note snapshots tied cleanly to workspace saves, preserving attachment references (`retained_attachment_refs`) via triggers.
-- **History UI & Safe Restoration:** Inspect timestamped snapshots from the right sidebar with loading/error states, read-only previews, and line diffs (**Changes** view). Restoring requires confirmation, flushes pending edits, checks save revisions against concurrent edits, and creates a `Before restore` checkpoint snapshot automatically.
-- **Configurable Retention:** Enable/disable automatic snapshots, adjust minimum snapshot interval, and configure max versions per note and max age in **Settings → Version History**.
+Windows uses Microsoft Edge WebView2. If it is missing, the installer may need internet access to download the runtime. For development and bundling, install the [Tauri Windows prerequisites](https://v2.tauri.app/start/prerequisites/#windows), including MSVC C++ build tools and the Rust MSVC toolchain.
 
----
+## Develop and build
 
-## Architecture & Storage
+Use Node.js 24 or 26, pnpm 12.23.0, Rust 1.94 or newer, and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your host.
 
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Tiptap (`@tiptap/core` v3 / ProseMirror), CodeMirror 6, KaTeX, Mermaid, `lowlight`.
-- **Backend:** Tauri v2, Rust, SQLite (`rusqlite` with bundled SQLite, WAL mode, strict foreign keys, and additive migrations `0001`–`0005`).
-- **Workspace Store:** Notes, folders, tags, wiki-link index, tabs/session state, attachment metadata, and version snapshots reside locally in SQLite inside the Tauri app data directory.
-
----
-
-## Development & Verification
-
-```bash
-# Install frontend dependencies
-pnpm install
-
-# Run type checking and production frontend bundle
-pnpm exec tsc --noEmit
-pnpm build
-
-# Run Rust checks, linter, build, and integration/unit tests
-cargo check --manifest-path src-tauri/Cargo.toml --locked --offline --all-targets
-cargo clippy --manifest-path src-tauri/Cargo.toml --locked --offline --all-targets -- -D warnings
-cargo build --manifest-path src-tauri/Cargo.toml --locked --offline
-cargo test --manifest-path src-tauri/Cargo.toml --locked --offline
-
-# Launch desktop app in development
+~~~bash
+pnpm install --frozen-lockfile
 pnpm tauri dev
-```
+pnpm typecheck
+pnpm lint
+pnpm test
+cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
+cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings
+cargo test --manifest-path src-tauri/Cargo.toml --locked --all-targets
+pnpm build
+pnpm tauri build --no-bundle -- --locked
+~~~
 
----
+To build Windows installers, run **pnpm tauri build --bundles nsis,msi -- --locked** on Windows. Tauri writes installers under **src-tauri/target/release/bundle/**. The Vite preview serves the frontend for inspection. SQLite and file dialogs require a native desktop process.
 
-## Known Limitations
+## Data and backups
 
-- **Frontend Test & Lint Scripts:** [`package.json`](package.json) defines `dev`, `build` (`tsc && vite build`), `preview`, and `tauri`; there is no standalone frontend unit test runner (e.g. Vitest) or ESLint/Prettier script configured in the repository. End-to-end UI verification was executed against the production Vite bundle using headless Chromium/Brave CDP with a stateful IPC mock.
-- **Native Desktop Dialogs & OS Handlers:** Interactive OS file/folder pickers (`tauri-plugin-dialog`), native window frame/restart behavior, and OS default application launching (`tauri-plugin-opener`) require an interactive desktop display session and are not exercised in headless CLI tests.
-- **Frontend Bundle Size:** `vite build` currently emits a chunk-size warning for large third-party bundles (Mermaid, Cytoscape, CodeMirror, Tiptap).
-- **Emergency Export vs. Portable Backup:** The header emergency export produces a notes-only JSON snapshot; full attachment- and history-preserving backup/restore lives in **Settings → Files & Attachments**.
+Kanso keeps **kanso.db** and managed attachments under the OS local app-data directory for **com.ashish.kanso**. Settings live in the desktop webview’s local storage. Use **Settings → Files & Attachments** to back up notes, attachments, and version history, or export Markdown for readable copies. Recovery JSON from the workspace header contains notes and metadata.
+
+See the [release verification process](docs/RELEASING.md), [contribution guide](CONTRIBUTING.md), [security policy](SECURITY.md), and [MIT license](LICENSE).

@@ -1,14 +1,38 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  AlertTriangle, Bold, BookmarkPlus, Code, Highlighter, Info, Italic, Lightbulb,
-  Link as LinkIcon, List, ListOrdered, MessageSquareWarning, Minus, MoreHorizontal,
-  Paperclip, Quote, Redo2, ShieldAlert, Sigma, SquareFunction, Strikethrough, Subscript,
-  Superscript, Underline, Undo2, Workflow, type LucideIcon,
-} from 'lucide-react';
+  Alert02Icon,
+  AlertSquareIcon,
+  Attachment01Icon,
+  BulbIcon,
+  CodeIcon,
+  FunctionSquareIcon,
+  HighlighterIcon,
+  InformationCircleIcon,
+  LinkIcon,
+  ListIcon,
+  ListOrderedIcon,
+  MinusSignIcon,
+  MoreHorizontalIcon,
+  Redo02Icon,
+  ShieldAlertIcon,
+  SummationIcon,
+  TextBoldIcon,
+  TextFootnoteIcon,
+  TextItalicIcon,
+  TextQuoteIcon,
+  TextStrikethroughIcon,
+  TextSubscriptIcon,
+  TextSuperscriptIcon,
+  TextUnderlineIcon,
+  Undo02Icon,
+  WorkflowIcon,
+} from '@hugeicons/core-free-icons';
+import type { IconSvgElement } from '@hugeicons/react';
+import { AppIcon } from '@/components/ui/app-icon';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
-import WarmTooltip, { WarmTooltipGroup } from '@/components/ui/warm-tooltip';
+import { AppTooltip, AppTooltipGroup } from '@/components/ui/app-tooltip';
 import { cn } from '@/lib/utils';
 import type { CalloutKind } from '../callout-visual';
 import { editorLayouts, type EditorLayout } from '../editor-layout';
@@ -52,12 +76,12 @@ type MarkdownToolbarProps = {
   attachingFile: boolean;
 };
 
-const calloutItems: { kind: CalloutKind; label: string; Icon: LucideIcon }[] = [
-  { kind: 'note', label: 'Note callout', Icon: Info },
-  { kind: 'tip', label: 'Tip callout', Icon: Lightbulb },
-  { kind: 'important', label: 'Important callout', Icon: MessageSquareWarning },
-  { kind: 'warning', label: 'Warning callout', Icon: AlertTriangle },
-  { kind: 'caution', label: 'Caution callout', Icon: ShieldAlert },
+const calloutItems: { kind: CalloutKind; label: string; Icon: IconSvgElement }[] = [
+  { kind: 'note', label: 'Note callout', Icon: InformationCircleIcon },
+  { kind: 'tip', label: 'Tip callout', Icon: BulbIcon },
+  { kind: 'important', label: 'Important callout', Icon: AlertSquareIcon },
+  { kind: 'warning', label: 'Warning callout', Icon: Alert02Icon },
+  { kind: 'caution', label: 'Caution callout', Icon: ShieldAlertIcon },
 ];
 
 export const MarkdownToolbar = memo(function MarkdownToolbar({ formats, layout, onChangeLayout, onAction, onReturnFocus, onAttachFile, attachingFile }: MarkdownToolbarProps) {
@@ -112,6 +136,8 @@ export const MarkdownToolbar = memo(function MarkdownToolbar({ formats, layout, 
     }
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
       setMoreOpen(false);
       onReturnFocus();
     }
@@ -128,11 +154,11 @@ export const MarkdownToolbar = memo(function MarkdownToolbar({ formats, layout, 
     onAction(action);
   }
 
-  function tool(label: string, Icon: LucideIcon, onClick: () => void, toggle?: FormatToggle | 'link') {
+  function tool(label: string, Icon: IconSvgElement, onClick: () => void, toggle?: FormatToggle | 'link') {
     const pressed = toggle === 'link' ? undefined : toggle ? formats.toggles[toggle] ?? false : undefined;
     const active = toggle === 'link' ? formats.link || linkOpen : Boolean(pressed);
     return (
-      <WarmTooltip content={label} side="bottom" className="shrink-0">
+      <AppTooltip content={label} side="bottom" className="shrink-0">
         <Button
           variant="ghost"
           size="icon"
@@ -143,9 +169,9 @@ export const MarkdownToolbar = memo(function MarkdownToolbar({ formats, layout, 
           onMouseDown={(event) => event.preventDefault()}
           onClick={onClick}
         >
-          <Icon aria-hidden="true" />
+          <AppIcon icon={Icon} />
         </Button>
-      </WarmTooltip>
+      </AppTooltip>
     );
   }
 
@@ -155,28 +181,28 @@ export const MarkdownToolbar = memo(function MarkdownToolbar({ formats, layout, 
     <div className="mb-3 shrink-0 border-b border-border">
       <div className="flex items-center gap-2">
         <div className="flex h-11 min-w-0 flex-1 items-center gap-0.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="toolbar" aria-label="Markdown formatting">
-          <WarmTooltipGroup>
-            {tool('Undo', Undo2, () => onAction({ type: 'undo' }))}
-            {tool('Redo', Redo2, () => onAction({ type: 'redo' }))}
+          <AppTooltipGroup>
+            {tool('Undo', Undo02Icon, () => onAction({ type: 'undo' }))}
+            {tool('Redo', Redo02Icon, () => onAction({ type: 'redo' }))}
             <span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-border" />
-            {tool('Bold', Bold, () => onAction({ type: 'bold' }), 'bold')}
-            {tool('Italic', Italic, () => onAction({ type: 'italic' }), 'italic')}
-            {tool('Underline', Underline, () => onAction({ type: 'underline' }), 'underline')}
-            {tool('Strikethrough', Strikethrough, () => onAction({ type: 'strike' }), 'strike')}
-            {tool('Highlight', Highlighter, () => onAction({ type: 'highlight' }), 'highlight')}
-            {tool('Inline code', Code, () => onAction({ type: 'inlineCode' }), 'inlineCode')}
-            {tool('Math equation', Sigma, () => onAction({ type: 'inlineMath' }), 'inlineMath')}
+            {tool('Bold', TextBoldIcon, () => onAction({ type: 'bold' }), 'bold')}
+            {tool('Italic', TextItalicIcon, () => onAction({ type: 'italic' }), 'italic')}
+            {tool('Underline', TextUnderlineIcon, () => onAction({ type: 'underline' }), 'underline')}
+            {tool('Strikethrough', TextStrikethroughIcon, () => onAction({ type: 'strike' }), 'strike')}
+            {tool('Highlight', HighlighterIcon, () => onAction({ type: 'highlight' }), 'highlight')}
+            {tool('Inline code', CodeIcon, () => onAction({ type: 'inlineCode' }), 'inlineCode')}
+            {tool('Math equation', SummationIcon, () => onAction({ type: 'inlineMath' }), 'inlineMath')}
             <span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-border" />
             <Select aria-label="Heading" className="h-8 w-32 shrink-0 text-xs" value={String(formats.heading)}
               options={[{ value: '', label: 'Text' }, { value: '0', label: 'Paragraph' }, ...[1, 2, 3, 4, 5, 6].map((level) => ({ value: String(level), label: `Heading ${level}` }))]}
               onValueChange={(value) => { if (value !== '') onAction({ type: 'heading', level: Number(value) }); }} />
-            {tool('Bulleted list', List, () => onAction({ type: 'bulletList' }), 'bulletList')}
-            {tool('Numbered list', ListOrdered, () => onAction({ type: 'orderedList' }), 'orderedList')}
-            {tool('Quote', Quote, () => onAction({ type: 'quote' }), 'quote')}
-            {tool('Code block', Code, () => onAction({ type: 'codeBlock' }), 'codeBlock')}
+            {tool('Bulleted list', ListIcon, () => onAction({ type: 'bulletList' }), 'bulletList')}
+            {tool('Numbered list', ListOrderedIcon, () => onAction({ type: 'orderedList' }), 'orderedList')}
+            {tool('Quote', TextQuoteIcon, () => onAction({ type: 'quote' }), 'quote')}
+            {tool('Code block', CodeIcon, () => onAction({ type: 'codeBlock' }), 'codeBlock')}
             {tool('Link', LinkIcon, () => setLinkOpen(true), 'link')}
-            {tool('Divider', Minus, () => onAction({ type: 'divider' }))}
-            <WarmTooltip content="More formatting & blocks" side="bottom" disabled={moreOpen} className="shrink-0">
+            {tool('Divider', MinusSignIcon, () => onAction({ type: 'divider' }))}
+            <AppTooltip content="More formatting & blocks" side="bottom" disabled={moreOpen} className="shrink-0">
               <Button
                 ref={moreButtonRef}
                 variant="ghost"
@@ -188,14 +214,14 @@ export const MarkdownToolbar = memo(function MarkdownToolbar({ formats, layout, 
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => setMoreOpen((open) => !open)}
               >
-                <MoreHorizontal aria-hidden="true" />
+                <AppIcon icon={MoreHorizontalIcon} />
               </Button>
-            </WarmTooltip>
-          </WarmTooltipGroup>
+            </AppTooltip>
+          </AppTooltipGroup>
         </div>
         <Button variant="ghost" size="icon" title="Attach file" aria-label="Attach file"
           disabled={attachingFile} onMouseDown={(event) => event.preventDefault()} onClick={() => onAttachFile()}>
-          <Paperclip aria-hidden="true" />
+          <AppIcon icon={Attachment01Icon} />
         </Button>
         <Select aria-label="Editor layout" className="h-8 w-36 shrink-0 text-xs" value={layout}
           options={editorLayouts.map(({ id, label }) => ({ value: id, label }))}
@@ -213,6 +239,8 @@ export const MarkdownToolbar = memo(function MarkdownToolbar({ formats, layout, 
           }}
           onKeyDown={(event) => {
             if (event.key !== 'Escape') return;
+            event.preventDefault();
+            event.stopPropagation();
             setLinkOpen(false);
             onReturnFocus();
           }}
@@ -261,7 +289,7 @@ export const MarkdownToolbar = memo(function MarkdownToolbar({ formats, layout, 
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => runAdvancedAction({ type: 'superscript' })}
           >
-            <Superscript aria-hidden="true" className="size-4 text-muted-foreground" />
+            <AppIcon icon={TextSuperscriptIcon} size="regular" className="text-muted-foreground" />
             <span>Superscript</span>
           </button>
           <button
@@ -275,7 +303,7 @@ export const MarkdownToolbar = memo(function MarkdownToolbar({ formats, layout, 
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => runAdvancedAction({ type: 'subscript' })}
           >
-            <Subscript aria-hidden="true" className="size-4 text-muted-foreground" />
+            <AppIcon icon={TextSubscriptIcon} size="regular" className="text-muted-foreground" />
             <span>Subscript</span>
           </button>
 
@@ -288,7 +316,7 @@ export const MarkdownToolbar = memo(function MarkdownToolbar({ formats, layout, 
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => runAdvancedAction({ type: 'mathBlock' })}
           >
-            <SquareFunction aria-hidden="true" className="size-4 text-muted-foreground" />
+            <AppIcon icon={FunctionSquareIcon} size="regular" className="text-muted-foreground" />
             <span>Block equation</span>
           </button>
           <button
@@ -298,7 +326,7 @@ export const MarkdownToolbar = memo(function MarkdownToolbar({ formats, layout, 
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => runAdvancedAction({ type: 'mermaid' })}
           >
-            <Workflow aria-hidden="true" className="size-4 text-muted-foreground" />
+            <AppIcon icon={WorkflowIcon} size="regular" className="text-muted-foreground" />
             <span>Mermaid diagram</span>
           </button>
           <button
@@ -308,7 +336,7 @@ export const MarkdownToolbar = memo(function MarkdownToolbar({ formats, layout, 
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => runAdvancedAction({ type: 'footnote' })}
           >
-            <BookmarkPlus aria-hidden="true" className="size-4 text-muted-foreground" />
+            <AppIcon icon={TextFootnoteIcon} size="regular" className="text-muted-foreground" />
             <span>Footnote</span>
           </button>
 
@@ -323,7 +351,7 @@ export const MarkdownToolbar = memo(function MarkdownToolbar({ formats, layout, 
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => runAdvancedAction({ type: 'callout', kind })}
             >
-              <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
+              <AppIcon icon={Icon} size="regular" className="text-muted-foreground" />
               <span>{label}</span>
             </button>
           ))}

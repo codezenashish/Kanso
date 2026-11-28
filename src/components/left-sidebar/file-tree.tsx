@@ -1,38 +1,93 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useState } from 'react';
 import {
-  ChevronDown,
-  ChevronRight,
-  FilePlus2,
-  FileText,
-  Folder,
-  FolderOpen,
-  FolderPlus,
-  MoreHorizontal,
-  Archive, Copy, Download, RotateCcw, Star, Trash2, Upload,
-} from 'lucide-react';
-import type { useWorkspace } from '@/hooks/use-workspace';
+  ArchiveIcon,
+  ArrowDown01Icon,
+  ArrowRight01Icon,
+  CopyIcon,
+  Delete02Icon,
+  DownloadIcon,
+  FileAddIcon,
+  FileTextIcon,
+  FolderAddIcon,
+  FolderIcon,
+  FolderOpenIcon,
+  MoreHorizontalIcon,
+  RotateCcwIcon,
+  StarIcon,
+  UploadIcon,
+} from '@hugeicons/core-free-icons';
+import { AppIcon } from '@/components/ui/app-icon';
+import { useShallow } from 'zustand/react/shallow';
 import type { WorkspaceNode } from '@/lib/workspace-tree';
 import { cn } from '@/lib/utils';
-import type { MarkdownTransferRequest } from '@/components/markdown-transfer/markdown-transfer-dialog';
+import { useUiStore } from '@/stores/ui-store';
+import { useWorkspaceStore } from '@/stores/workspace-store';
 
 type FileTreeProps = {
-  workspace: ReturnType<typeof useWorkspace>;
   nodes: WorkspaceNode[];
   browseFolders: boolean;
   archiveBrowsing?: boolean;
   onUseTemplate?: (id: string, restoreFocusTarget: HTMLElement | null) => void;
-  onMarkdownTransfer: (request: MarkdownTransferRequest) => void;
 };
 
-const rowClass = 'my-px flex h-8 items-center gap-2 rounded-md pr-1 text-sm';
+const rowClass = 'my-px flex h-8 items-center gap-2 rounded-md pr-1 text-sm font-normal';
 const iconClass = 'size-4 shrink-0';
 const inputClass =
   'h-7 min-w-0 flex-1 rounded-sm border border-input bg-background px-1 text-foreground outline-none focus:border-ring';
 const menuItemClass =
   'flex h-8 w-full cursor-pointer items-center gap-2 rounded-sm px-2 text-left hover:bg-accent focus-visible:bg-accent';
 
-export function FileTree({ workspace, nodes, browseFolders, archiveBrowsing = false, onUseTemplate, onMarkdownTransfer }: FileTreeProps) {
+export function FileTree({ nodes, browseFolders, archiveBrowsing = false, onUseTemplate }: FileTreeProps) {
+  const {
+    draft,
+    draftName,
+    renaming,
+    setDraftName,
+    cancelDraft,
+    commitDraft,
+    setRenaming,
+    commitRename,
+    beginDraft,
+    openTransfer,
+  } = useUiStore(
+    useShallow((state) => ({
+      draft: state.draft,
+      draftName: state.draftName,
+      renaming: state.renaming,
+      setDraftName: state.setDraftName,
+      cancelDraft: state.cancelDraft,
+      commitDraft: state.commitDraft,
+      setRenaming: state.setRenaming,
+      commitRename: state.commitRename,
+      beginDraft: state.beginDraft,
+      openTransfer: state.openTransfer,
+    })),
+  );
+  const {
+    expanded,
+    activeId,
+    openFile,
+    setExpanded,
+    move,
+    changeNodeStatus,
+    deletePermanently,
+    toggleNoteFlag,
+    createFromTemplate,
+  } = useWorkspaceStore(
+    useShallow((state) => ({
+      expanded: state.expanded,
+      activeId: state.activeNode?.id,
+      openFile: state.openFile,
+      setExpanded: state.setExpanded,
+      move: state.move,
+      changeNodeStatus: state.changeNodeStatus,
+      deletePermanently: state.deletePermanently,
+      toggleNoteFlag: state.toggleNoteFlag,
+      createFromTemplate: state.createFromTemplate,
+    })),
+  );
+
   const [menu, setMenu] = useState<{ node: WorkspaceNode; x: number; y: number; opener: HTMLElement | null } | null>(null);
   const manageTree = browseFolders && !archiveBrowsing;
 
@@ -51,23 +106,23 @@ export function FileTree({ workspace, nodes, browseFolders, archiveBrowsing = fa
   }, [menu]);
 
   function renderDraft(parent: string | null, depth: number) {
-    if (workspace.draft?.parent !== parent) return null;
-    const Icon = workspace.draft.kind === 'folder' ? Folder : FileText;
+    if (draft?.parent !== parent) return null;
+    const Icon = draft.kind === 'folder' ? FolderIcon : FileTextIcon;
     return (
       <div className={rowClass} style={{ paddingInlineStart: `calc(var(--spacing) * ${1 + depth * 4})` }}>
         <span className={iconClass} />
-        <Icon className={iconClass} />
+        <AppIcon icon={Icon} size="regular" />
         <input
           autoFocus
-          aria-label={workspace.draft.kind === 'folder' ? 'New folder name' : 'New note name'}
+          aria-label={draft.kind === 'folder' ? 'New folder name' : 'New note name'}
           className={inputClass}
-          value={workspace.draftName}
-          onChange={(event) => workspace.setDraftName(event.target.value)}
+          value={draftName}
+          onChange={(event) => setDraftName(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') workspace.commit();
-            if (event.key === 'Escape') workspace.cancelDraft();
+            if (event.key === 'Enter') commitDraft();
+            if (event.key === 'Escape') cancelDraft();
           }}
-          onBlur={workspace.commit}
+          onBlur={commitDraft}
         />
       </div>
     );
@@ -76,21 +131,21 @@ export function FileTree({ workspace, nodes, browseFolders, archiveBrowsing = fa
   function renderNodes(nodes: WorkspaceNode[], depth = 0) {
     return nodes.map((node) => {
       const folder = node.kind === 'folder';
-      const open = browseFolders && workspace.expanded.includes(node.id);
-      const editing = workspace.renaming === node.id;
-      const selected = workspace.activeNode?.id === node.id;
-      const Icon = folder ? (open ? FolderOpen : Folder) : FileText;
-      const Chevron = open ? ChevronDown : ChevronRight;
+      const open = browseFolders && expanded.includes(node.id);
+      const editing = renaming === node.id;
+      const selected = activeId === node.id;
+      const Icon = folder ? (open ? FolderOpenIcon : FolderIcon) : FileTextIcon;
+      const Chevron = open ? ArrowDown01Icon : ArrowRight01Icon;
 
       return (
         <div key={node.id} data-import-folder={folder && manageTree ? node.id : undefined}>
           <div
             className={cn(
               rowClass,
-              'group relative text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+              'group relative text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
               'data-[drop-target]:bg-sidebar-accent data-[drop-target]:outline-dashed data-[drop-target]:outline-sidebar-ring',
               selected &&
-                'bg-sidebar-accent font-medium text-sidebar-accent-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-sidebar-primary',
+                'bg-sidebar-accent text-sidebar-accent-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-sidebar-primary',
             )}
             style={{ paddingInlineStart: `calc(var(--spacing) * ${1 + depth * 4})` }}
             draggable={manageTree && !editing}
@@ -109,7 +164,7 @@ export function FileTree({ workspace, nodes, browseFolders, archiveBrowsing = fa
               event.preventDefault();
               event.stopPropagation();
               delete event.currentTarget.dataset.dropTarget;
-              if (manageTree) workspace.move(event.dataTransfer.getData('node'), folder ? node.id : null);
+              if (manageTree) move(event.dataTransfer.getData('node'), folder ? node.id : null);
             }}
             onContextMenu={(event) => {
               event.preventDefault();
@@ -119,18 +174,18 @@ export function FileTree({ workspace, nodes, browseFolders, archiveBrowsing = fa
           >
             {editing ? (
               <>
-                {folder ? <Chevron className={iconClass} /> : <span className={iconClass} />}
-                <Icon className={iconClass} />
+                {folder ? <AppIcon icon={Chevron} size="regular" /> : <span className={iconClass} />}
+                <AppIcon icon={Icon} size="regular" />
                 <input
                   autoFocus
                   aria-label="Rename"
                   defaultValue={node.name}
                   className={inputClass}
                   onKeyDown={(event) => {
-                    if (event.key === 'Enter') workspace.rename(node.id, event.currentTarget.value);
-                    if (event.key === 'Escape') workspace.setRenaming(null);
+                    if (event.key === 'Enter') commitRename(node.id, event.currentTarget.value);
+                    if (event.key === 'Escape') setRenaming(null);
                   }}
-                  onBlur={(event) => workspace.rename(node.id, event.currentTarget.value)}
+                  onBlur={(event) => commitRename(node.id, event.currentTarget.value)}
                 />
               </>
             ) : (
@@ -143,18 +198,18 @@ export function FileTree({ workspace, nodes, browseFolders, archiveBrowsing = fa
                 disabled={Boolean(node.status) && !archiveBrowsing}
                 onClick={() => {
                   if (!folder) {
-                    workspace.openFile(node.id);
+                    openFile(node.id);
                     return;
                   }
-                  workspace.setExpanded((ids) =>
+                  setExpanded((ids) =>
                     open ? ids.filter((id) => id !== node.id) : [...ids, node.id],
                   );
                 }}
               >
-                {folder ? <Chevron className={iconClass} /> : <span className={iconClass} />}
-                <Icon className={iconClass} />
-                <span className="truncate text-sidebar-foreground">{node.name}</span>
-                {node.starred && <Star aria-label="Starred" className="size-3 shrink-0 fill-current" />}
+                {folder ? <AppIcon icon={Chevron} size="regular" /> : <span className={iconClass} />}
+                <AppIcon icon={Icon} size="regular" />
+                <span className="truncate">{node.name}</span>
+                {node.starred && <AppIcon icon={StarIcon} aria-label="Starred" size="small" className="fill-current" />}
               </button>
             )}
             <button
@@ -167,7 +222,7 @@ export function FileTree({ workspace, nodes, browseFolders, archiveBrowsing = fa
                 setMenu({ node, x: rect.right, y: rect.bottom, opener: event.currentTarget });
               }}
             >
-              <MoreHorizontal className={iconClass} />
+              <AppIcon icon={MoreHorizontalIcon} size="regular" />
             </button>
           </div>
           {folder && open && (
@@ -190,7 +245,7 @@ export function FileTree({ workspace, nodes, browseFolders, archiveBrowsing = fa
         onDrop={(event) => {
           if (!manageTree) return;
           event.preventDefault();
-          workspace.move(event.dataTransfer.getData('node'), null);
+          move(event.dataTransfer.getData('node'), null);
         }}
       >
         {manageTree && renderDraft(null, 0)}
@@ -206,18 +261,18 @@ export function FileTree({ workspace, nodes, browseFolders, archiveBrowsing = fa
           }}
         >
           {menu.node.status !== 'trashed' && (
-            <button className={menuItemClass} onClick={() => onMarkdownTransfer({ mode: 'export', id: menu.node.id })}>
-              <Download className={iconClass} /> Export Markdown
+            <button className={menuItemClass} onClick={() => openTransfer({ mode: 'export', id: menu.node.id })}>
+              <AppIcon icon={DownloadIcon} size="regular" /> Export Markdown
             </button>
           )}
           {menu.node.status ? (
             <>
-              <button className={menuItemClass} onClick={() => workspace.changeNodeStatus(menu.node.id, undefined)}>
-                <RotateCcw className={iconClass} /> Restore
+              <button className={menuItemClass} onClick={() => changeNodeStatus(menu.node.id, undefined)}>
+                <AppIcon icon={RotateCcwIcon} size="regular" /> Restore
               </button>
               {menu.node.status === 'trashed' && (
-                <button className={cn(menuItemClass, 'text-destructive')} onClick={() => workspace.deletePermanently(menu.node.id)}>
-                  <Trash2 className={iconClass} /> Delete permanently
+                <button className={cn(menuItemClass, 'text-destructive')} onClick={() => deletePermanently(menu.node.id)}>
+                  <AppIcon icon={Delete02Icon} size="regular" /> Delete permanently
                 </button>
               )}
             </>
@@ -226,46 +281,46 @@ export function FileTree({ workspace, nodes, browseFolders, archiveBrowsing = fa
               {menu.node.kind === 'folder' ? (
                 <>
                   {!archiveBrowsing && (
-                    <button className={menuItemClass} onClick={() => onMarkdownTransfer({ mode: 'import', destination: menu.node.id })}>
-                      <Upload className={iconClass} /> Import Markdown here
+                    <button className={menuItemClass} onClick={() => openTransfer({ mode: 'import', destination: menu.node.id })}>
+                      <AppIcon icon={UploadIcon} size="regular" /> Import Markdown here
                     </button>
                   )}
-                  <button className={menuItemClass} onClick={() => workspace.begin(menu.node.id, 'file')}>
-                    <FilePlus2 className={iconClass} /> New note inside
+                  <button className={menuItemClass} onClick={() => beginDraft(menu.node.id, 'file')}>
+                    <AppIcon icon={FileAddIcon} size="regular" /> New note inside
                   </button>
-                  <button className={menuItemClass} onClick={() => workspace.begin(menu.node.id, 'folder')}>
-                    <FolderPlus className={iconClass} /> New folder inside
+                  <button className={menuItemClass} onClick={() => beginDraft(menu.node.id, 'folder')}>
+                    <AppIcon icon={FolderAddIcon} size="regular" /> New folder inside
                   </button>
                 </>
               ) : (
                 <>
-                  <button className={menuItemClass} onClick={() => workspace.toggleNoteFlag(menu.node.id, 'starred')}>
-                    <Star className={iconClass} /> {menu.node.starred ? 'Unstar' : 'Star'}
+                  <button className={menuItemClass} onClick={() => toggleNoteFlag(menu.node.id, 'starred')}>
+                    <AppIcon icon={StarIcon} size="regular" /> {menu.node.starred ? 'Unstar' : 'Star'}
                   </button>
-                  <button className={menuItemClass} onClick={() => workspace.toggleNoteFlag(menu.node.id, 'template')}>
-                    <FileText className={iconClass} /> {menu.node.template ? 'Remove from Templates' : 'Mark as template'}
+                  <button className={menuItemClass} onClick={() => toggleNoteFlag(menu.node.id, 'template')}>
+                    <AppIcon icon={FileTextIcon} size="regular" /> {menu.node.template ? 'Remove from Templates' : 'Mark as template'}
                   </button>
                   {menu.node.template && (
                     <button
                       className={menuItemClass}
                       onClick={() => {
                         if (onUseTemplate) onUseTemplate(menu.node.id, menu.opener);
-                        else workspace.createFromTemplate(menu.node.id);
+                        else createFromTemplate(menu.node.id);
                       }}
                     >
-                      <Copy className={iconClass} /> Use template
+                      <AppIcon icon={CopyIcon} size="regular" /> Use template
                     </button>
                   )}
                 </>
               )}
-              <button className={menuItemClass} onClick={() => workspace.setRenaming(menu.node.id)}>
+              <button className={menuItemClass} onClick={() => setRenaming(menu.node.id)}>
                 Rename
               </button>
-              <button className={menuItemClass} onClick={() => workspace.changeNodeStatus(menu.node.id, 'archived')}>
-                <Archive className={iconClass} /> Archive
+              <button className={menuItemClass} onClick={() => changeNodeStatus(menu.node.id, 'archived')}>
+                <AppIcon icon={ArchiveIcon} size="regular" /> Archive
               </button>
-              <button className={cn(menuItemClass, 'text-destructive')} onClick={() => workspace.changeNodeStatus(menu.node.id, 'trashed')}>
-                <Trash2 className={iconClass} /> Move to Trash
+              <button className={cn(menuItemClass, 'text-destructive')} onClick={() => changeNodeStatus(menu.node.id, 'trashed')}>
+                <AppIcon icon={Delete02Icon} size="regular" /> Move to Trash
               </button>
             </>
           )}

@@ -1,4 +1,4 @@
-import { type Settings } from '@/lib/settings';
+import { type Settings } from '@/stores/settings-store';
 
 export const editorLayouts = [
   { id: 'comfortable', label: 'Comfortable' },

@@ -38,7 +38,7 @@ export function SidebarResize({ width, min, max, onResize }: {
       aria-valuemin={min}
       aria-valuemax={max}
       aria-valuenow={width}
-      className="group absolute inset-y-0 left-0 z-10 w-2 touch-none cursor-col-resize select-none outline-none"
+      className="group absolute inset-y-0 start-0 z-10 w-2 touch-none cursor-col-resize select-none outline-none"
       onPointerDown={(event) => {
         if (event.button !== 0 || !event.isPrimary) return;
         event.preventDefault();
@@ -73,7 +73,7 @@ export function SidebarResize({ width, min, max, onResize }: {
         onResize(clampSidebarWidth(next, min, max));
       }}
     >
-      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-px bg-sidebar-border group-hover:bg-sidebar-primary/60 group-focus-visible:w-0.5 group-focus-visible:bg-sidebar-ring" />
+      <span aria-hidden="true" className="absolute inset-y-0 start-0 w-px group-hover:bg-sidebar-primary/60 group-focus-visible:w-0.5 group-focus-visible:bg-sidebar-ring" />
     </div>
   );
 }

@@ -1,45 +1,36 @@
-import type { Settings } from '@/lib/settings';
 import type { Ref } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { Braces, FileText, Minus, PanelLeftOpen, PanelRight, Square, X } from 'lucide-react';
+import {
+  BracesIcon,
+  Cancel01Icon,
+  FileTextIcon,
+  MinusSignIcon,
+  PanelLeftOpenIcon,
+  PanelRightIcon,
+  Square01Icon,
+} from '@hugeicons/core-free-icons';
+import { AppIcon } from '@/components/ui/app-icon';
+import { useShallow } from 'zustand/react/shallow';
 import { SettingsDialog } from '@/components/settings/settings-dialog';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { FileTabs, type FileTabsProps } from './file-tabs';
-import { EditorBreadcrumb, type EditorLocation } from './editor-breadcrumb';
+import { defaultSettings, updateSettings, useSettingsStore, type Settings } from '@/stores/settings-store';
+import { useUiStore } from '@/stores/ui-store';
+import { useWorkspaceStore } from '@/stores/workspace-store';
+import { FileTabs } from './file-tabs';
+import { EditorBreadcrumb } from './editor-breadcrumb';
 
 export type EditorView = Settings['editorView'];
 
 const windowActions = [
-  ['minimize', 'Minimize window', Minus],
-  ['toggleMaximize', 'Maximize or restore window', Square],
-  ['close', 'Close window', X],
+  ['minimize', 'Minimize window', MinusSignIcon],
+  ['toggleMaximize', 'Maximize or restore window', Square01Icon],
+  ['close', 'Close window', Cancel01Icon],
 ] as const;
 
 type EditorHeaderProps = {
-  hidden?: boolean;
-  files: FileTabsProps['files'];
-  activeId: string;
-  location: EditorLocation | undefined;
-  onRevealLocation: (id: string) => void;
-  workspaceLoading: boolean;
-  workspaceSaved: boolean;
-  workspaceSaving: boolean;
-  workspaceUnsaved: boolean;
-  onSaveWorkspace: () => void;
-  view: EditorView;
-  rightSidebarOpen: boolean;
   rightSidebarToggleRef?: Ref<HTMLButtonElement>;
-  sourceOnly: boolean;
-  tabActions: FileTabsProps['actions'];
-  onChangeView: (view: EditorView) => void;
-  onResetPreferences: () => void;
-  onPrepareAttachmentOperation: () => Promise<boolean>;
-  onReloadWorkspace: () => Promise<boolean>;
-  onToggleRightSidebar: () => void;
-  onOpenExplorer: () => void;
-  settingsOpen: boolean;
-  onSettingsOpenChange: (open: boolean) => void;
+  onRememberSelection: () => void;
 };
 
 async function runWindowAction(action: (typeof windowActions)[number][0]) {
@@ -50,55 +41,106 @@ async function runWindowAction(action: (typeof windowActions)[number][0]) {
   }
 }
 
-export function EditorHeader({
-  hidden = false,
-  files,
-  activeId,
-  location,
-  onRevealLocation,
-  workspaceLoading,
-  workspaceSaved,
-  workspaceSaving,
-  workspaceUnsaved,
-  onSaveWorkspace,
-  view,
-  rightSidebarOpen,
-  rightSidebarToggleRef,
-  sourceOnly,
-  tabActions,
-  onChangeView,
-  onResetPreferences,
-  onPrepareAttachmentOperation,
-  onReloadWorkspace,
-  onToggleRightSidebar,
-  onOpenExplorer,
-  settingsOpen,
-  onSettingsOpenChange,
-}: EditorHeaderProps) {
+export function EditorHeader({ rightSidebarToggleRef, onRememberSelection }: EditorHeaderProps) {
+  const {
+    files,
+    activeId,
+    location,
+    loading,
+    saveStatus,
+    hasRecoverySnapshot,
+    saveWorkspace,
+    openFile,
+    closeFile,
+    closeOtherFiles,
+    closeFilesToRight,
+    toggleFilePin,
+    reorderFile,
+  } = useWorkspaceStore(
+    useShallow((state) => ({
+      files: state.files,
+      activeId: state.activeNode?.id ?? '',
+      location: state.editorLocation,
+      loading: state.loading,
+      saveStatus: state.saveStatus,
+      hasRecoverySnapshot: state.recoverySnapshot !== null,
+      saveWorkspace: state.saveWorkspace,
+      openFile: state.openFile,
+      closeFile: state.closeFile,
+      closeOtherFiles: state.closeOtherFiles,
+      closeFilesToRight: state.closeFilesToRight,
+      toggleFilePin: state.toggleFilePin,
+      reorderFile: state.reorderFile,
+    })),
+  );
+  const rightSidebarOpen = useSettingsStore((state) => state.settings.rightSidebarOpen);
+  const storedView = useSettingsStore((state) => state.settings.editorView);
+  const {
+    focusMode,
+    toggleRightSidebar,
+    setMobileOpen,
+    revealExplorerNode,
+  } = useUiStore(
+    useShallow((state) => ({
+      focusMode: state.focusMode,
+      toggleRightSidebar: state.setRightSidebarOpen,
+      setMobileOpen: state.setMobileOpen,
+      revealExplorerNode: state.revealExplorerNode,
+    })),
+  );
+
+  const sourceOnly = location ? /\.(?:ya?ml)$/i.test(location.note.name) : false;
+  const view: EditorView = sourceOnly ? 'source' : storedView;
   const documentMode = view === 'document';
+  const saved = saveStatus === 'saved' && !hasRecoverySnapshot;
+  const saving = saveStatus === 'saving';
+  const unsaved = saveStatus === 'unsaved';
   const modeUnavailableReason = !activeId
     ? 'Open a note to switch editor modes'
     : sourceOnly
       ? 'YAML files use Source mode'
       : undefined;
 
+  function changeEditorView(nextView: EditorView) {
+    if (nextView === storedView) return;
+    onRememberSelection();
+    updateSettings({ editorView: nextView });
+  }
+
+  function resetPreferences() {
+    if (view !== defaultSettings.editorView) onRememberSelection();
+    updateSettings(defaultSettings);
+  }
+
   return (
-    <header hidden={hidden} className="relative z-10 flex h-13 shrink-0 items-center gap-2 border-b border-border bg-sidebar px-2 text-sidebar-foreground sm:px-4">
+    <header hidden={focusMode} className="relative z-10 flex h-13 shrink-0 items-center gap-2 border-b border-border bg-sidebar px-2 text-sidebar-foreground sm:px-4">
       <Button
         variant="ghost"
         size="icon-sm"
         className="sm:hidden"
         aria-label="Show explorer"
-        onClick={onOpenExplorer}
+        onClick={() => setMobileOpen(true)}
       >
-        <PanelLeftOpen />
+        <AppIcon icon={PanelLeftOpenIcon} />
       </Button>
-      <FileTabs files={files} activeId={activeId} actions={tabActions} />
-      {location && <EditorBreadcrumb location={location} onReveal={onRevealLocation} />}
+      <FileTabs
+        files={files}
+        activeId={activeId}
+        actions={{
+          select: openFile,
+          close: closeFile,
+          closeOthers: closeOtherFiles,
+          closeToRight: closeFilesToRight,
+          togglePin: toggleFilePin,
+          reorder: reorderFile,
+          reveal: revealExplorerNode,
+        }}
+      />
+      {location && <EditorBreadcrumb location={location} onReveal={revealExplorerNode} />}
       <span role="status" className="sr-only lg:not-sr-only lg:w-28 lg:shrink-0 lg:truncate lg:text-xs lg:text-muted-foreground">
-        {workspaceLoading ? 'Opening workspace…' : workspaceSaved ? 'Saved locally' : workspaceSaving ? 'Saving…' : workspaceUnsaved ? 'Unsaved changes' : 'Save issue'}
+        {loading ? 'Opening workspace…' : saved ? 'Saved locally' : saving ? 'Saving…' : unsaved ? 'Unsaved changes' : 'Save issue'}
       </span>
-      <Button variant="ghost" size="sm" className="hidden lg:inline-flex" onClick={onSaveWorkspace} disabled={workspaceLoading || workspaceSaved || workspaceSaving} title="Save workspace (Ctrl/Cmd+S)">Save</Button>
+      <Button variant="ghost" size="sm" className="hidden lg:inline-flex" onClick={saveWorkspace} disabled={loading || saved || saving} title="Save workspace (Ctrl/Cmd+S)">Save</Button>
       <div className="flex shrink-0 items-center gap-0.5">
         <Button
           variant="ghost"
@@ -113,10 +155,10 @@ export function EditorHeader({
           }
           className="cursor-pointer border-border text-sidebar-foreground aria-pressed:bg-accent aria-pressed:text-accent-foreground aria-disabled:cursor-default aria-disabled:opacity-50"
           onClick={() => {
-            if (!modeUnavailableReason) onChangeView(documentMode ? 'source' : 'document');
+            if (!modeUnavailableReason) changeEditorView(documentMode ? 'source' : 'document');
           }}
         >
-          {documentMode ? <FileText aria-hidden="true" /> : <Braces aria-hidden="true" />}
+          {documentMode ? <AppIcon icon={FileTextIcon} /> : <AppIcon icon={BracesIcon} />}
         </Button>
         <Button
           variant="ghost"
@@ -127,12 +169,11 @@ export function EditorHeader({
           aria-controls="right-sidebar"
           aria-expanded={rightSidebarOpen}
           className="text-muted-foreground aria-expanded:bg-accent aria-expanded:text-accent-foreground"
-          onClick={onToggleRightSidebar}
+          onClick={() => toggleRightSidebar((open) => !open)}
         >
-          <PanelRight />
+          <AppIcon icon={PanelRightIcon} />
         </Button>
-        <SettingsDialog open={settingsOpen} onOpenChange={onSettingsOpenChange} onChangeEditorView={onChangeView} onResetPreferences={onResetPreferences}
-          onPrepareAttachmentOperation={onPrepareAttachmentOperation} onReloadWorkspace={onReloadWorkspace} />
+        <SettingsDialog onChangeEditorView={changeEditorView} onResetPreferences={resetPreferences} />
         <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
         {windowActions.map(([action, label, Icon]) => (
           <Button
@@ -147,7 +188,7 @@ export function EditorHeader({
             )}
             onClick={() => void runWindowAction(action)}
           >
-            <Icon />
+            <AppIcon icon={Icon} />
           </Button>
         ))}
       </div>

@@ -1,10 +1,9 @@
 import { Dialog } from '@base-ui/react/dialog';
 import { useRef, useState, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
+import { useShallow } from 'zustand/react/shallow';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
-import { useWorkspaceToast } from '@/components/ui/workspace-toasts';
-import type { useWorkspace } from '@/hooks/use-workspace';
 import { attachmentErrorMessage, importAttachmentFile } from '@/lib/database/attachment-database';
 import {
   exportMarkdownFiles, pickMarkdownImport, portableAssetReferences,
@@ -12,6 +11,9 @@ import {
 } from '@/lib/markdown-transfer';
 import { listDestinationFolders } from '@/lib/template-note';
 import { find } from '@/lib/workspace-tree';
+import { notifyToast } from '@/stores/toast-store';
+import { useUiStore } from '@/stores/ui-store';
+import { useWorkspaceStore } from '@/stores/workspace-store';
 
 export type MarkdownTransferRequest =
   | { mode: 'import'; destination: string | null; dropped?: Promise<ImportBatch> }
@@ -20,17 +22,30 @@ export type MarkdownTransferRequest =
 type TransferReport = { message: string; issues: string[]; directory?: string };
 type DialogProps = {
   request: MarkdownTransferRequest;
-  workspace: ReturnType<typeof useWorkspace>;
   returnFocus: RefObject<HTMLElement | null>;
-  onClose: () => void;
 };
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : typeof error === 'string' ? error : 'The operation could not be completed.';
 }
 
-export function MarkdownTransferDialog({ request, workspace, returnFocus, onClose }: DialogProps) {
-  const { notify } = useWorkspaceToast();
+export function MarkdownTransferDialog({ request, returnFocus }: DialogProps) {
+  const closeTransfer = useUiStore((state) => state.closeTransfer);
+  const {
+    allNodes,
+    flushWorkspace,
+    importMarkdownBatch,
+    replaceImportedMarkdown,
+    prepareMarkdownExport,
+  } = useWorkspaceStore(
+    useShallow((state) => ({
+      allNodes: state.tree,
+      flushWorkspace: state.flushWorkspace,
+      importMarkdownBatch: state.importMarkdownBatch,
+      replaceImportedMarkdown: state.replaceImportedMarkdown,
+      prepareMarkdownExport: state.prepareMarkdownExport,
+    })),
+  );
   const [open, setOpen] = useState(true);
   const [destination, setDestination] = useState(request.mode === 'import' ? request.destination : null);
   const [choice, setChoice] = useState<ImportChoice>('rename');
@@ -41,7 +56,7 @@ export function MarkdownTransferDialog({ request, workspace, returnFocus, onClos
   const [report, setReport] = useState<TransferReport>();
   const [dropAvailable, setDropAvailable] = useState(request.mode === 'import' && !!request.dropped);
   const busy = useRef(false);
-  const selected = request.mode === 'export' && request.id ? find(workspace.allNodes, request.id) : null;
+  const selected = request.mode === 'export' && request.id ? find(allNodes, request.id) : null;
 
   async function run(message: string, work: () => Promise<void>) {
     if (busy.current) return;
@@ -53,7 +68,7 @@ export function MarkdownTransferDialog({ request, workspace, returnFocus, onClos
     } catch (error) {
       const message = errorMessage(error);
       setReport({ message, issues: [] });
-      notify({ key: 'markdown-transfer', kind: 'error', message });
+      notifyToast({ key: 'markdown-transfer', kind: 'error', message });
     } finally {
       busy.current = false;
       setProgress('');
@@ -74,20 +89,20 @@ export function MarkdownTransferDialog({ request, workspace, returnFocus, onClos
 
   function finish(result: TransferReport) {
     setReport(result);
-    notify({ key: 'markdown-transfer', kind: result.issues.length ? 'info' : 'success', message: result.message });
+    notifyToast({ key: 'markdown-transfer', kind: result.issues.length ? 'info' : 'success', message: result.message });
   }
 
   async function importBatch() {
     if (!batch) return;
     await run('Saving imported notes…', async () => {
-      if (!await workspace.flushWorkspace()) throw new Error('Save or recover your pending workspace changes before importing.');
-      const plan = flushSync(() => workspace.importMarkdownBatch(batch, destination, choice));
+      if (!await flushWorkspace()) throw new Error('Save or recover your pending workspace changes before importing.');
+      const plan = flushSync(() => importMarkdownBatch(batch, destination, choice));
       setBatch(undefined);
       if (!plan.imported.length && !plan.folderCount) {
         finish({ message: 'No new notes or folders were imported.', issues: plan.issues });
         return;
       }
-      if (!await workspace.flushWorkspace()) {
+      if (!await flushWorkspace()) {
         throw new Error('The import is staged in the workspace but could not be saved. Use Retry save before leaving.');
       }
       const issues = [...plan.issues];
@@ -123,10 +138,10 @@ export function MarkdownTransferDialog({ request, workspace, returnFocus, onClos
       if (rewritten.length) {
         flushSync(() => {
           for (const { id, original, content } of rewritten) {
-            if (!workspace.replaceImportedMarkdown(id, original, content)) issues.push(`Kept concurrent edits in imported note ${id}.`);
+            if (!replaceImportedMarkdown(id, original, content)) issues.push(`Kept concurrent edits in imported note ${id}.`);
           }
         });
-        if (!await workspace.flushWorkspace()) {
+        if (!await flushWorkspace()) {
           issues.push('Notes were imported, but attachment links could not be saved. Use Retry save before leaving.');
         }
       }
@@ -138,8 +153,8 @@ export function MarkdownTransferDialog({ request, workspace, returnFocus, onClos
   async function exportSelection() {
     if (request.mode !== 'export') return;
     await run('Preparing Markdown export…', async () => {
-      if (!await workspace.flushWorkspace()) throw new Error('Save or recover your pending workspace changes before exporting.');
-      const plan = workspace.prepareMarkdownExport(request.chooseFolders ? selectedFolders : request.id, includeTrash);
+      if (!await flushWorkspace()) throw new Error('Save or recover your pending workspace changes before exporting.');
+      const plan = prepareMarkdownExport(request.chooseFolders ? selectedFolders : request.id, includeTrash);
       if (!plan.entries.length) throw new Error('There are no available notes or folders in this export.');
       const report = await exportMarkdownFiles(plan.entries);
       if (!report) {
@@ -158,7 +173,7 @@ export function MarkdownTransferDialog({ request, workspace, returnFocus, onClos
 
   const fieldClass = 'min-h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-2 focus-visible:outline-ring';
   const count = batch?.entries.filter(({ content }) => content !== null).length ?? 0;
-  const folders = listDestinationFolders(workspace.allNodes);
+  const folders = listDestinationFolders(allNodes);
   const exportDescription = request.mode === 'export' && request.chooseFolders ? 'the selected folders'
     : selected ? `“${selected.name}”` : 'the workspace';
 
@@ -166,7 +181,7 @@ export function MarkdownTransferDialog({ request, workspace, returnFocus, onClos
     <Dialog.Root open={open} onOpenChange={(nextOpen, details) => {
       if (!nextOpen && busy.current) details.cancel();
       else close(nextOpen);
-    }} onOpenChangeComplete={(nextOpen) => { if (!nextOpen) onClose(); }}>
+    }} onOpenChangeComplete={(nextOpen) => { if (!nextOpen) closeTransfer(); }}>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-40 bg-foreground/25" />
         <Dialog.Popup finalFocus={() => returnFocus.current?.isConnected ? returnFocus.current : true}

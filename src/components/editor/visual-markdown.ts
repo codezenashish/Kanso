@@ -27,7 +27,7 @@ function markdownTitle(title: string | null) {
 }
 
 export function serializeAttachmentMarkdown(attrs: AttachmentAttrs) {
-  const label = attrs.label.replace(/[\r\n]/g, ' ').replace(/[\\`*_{}\[\]<>~|$^=&#]/g, '\\$&');
+  const label = attrs.label.replace(/[\r\n]/g, ' ').replace(/[\\`*_{}[\]<>~|$^=&#]/g, '\\$&');
   const title = markdownTitle(attrs.title?.replace(/&/g, '&amp;') ?? null);
   return `${attrs.kind === 'image' ? '!' : ''}[${label}](${attachmentDestination(attrs)}${title})`;
 }

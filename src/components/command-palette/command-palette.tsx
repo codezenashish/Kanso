@@ -1,10 +1,13 @@
 import { Dialog } from '@base-ui/react/dialog';
-import { Command, FileText, Search, X } from 'lucide-react';
+import { Cancel01Icon, CommandIcon, FileTextIcon, SearchIcon } from '@hugeicons/core-free-icons';
+import { AppIcon } from '@/components/ui/app-icon';
 import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import type { buildWorkspaceSearch } from '@/lib/workspace-search';
 import { executeWorkspaceCommand, workspaceShortcutLabel, workspaceShortcuts, type WorkspaceCommand } from '@/lib/workspace-commands';
+import { useUiStore } from '@/stores/ui-store';
+import { useWorkspaceStore } from '@/stores/workspace-store';
 
 type PaletteEntry = {
   id: string;
@@ -20,12 +23,8 @@ type PaletteEntry = {
 };
 
 type CommandPaletteProps = {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
   returnFocus: RefObject<HTMLElement | null>;
   commands: WorkspaceCommand[];
-  notes: ReturnType<typeof buildWorkspaceSearch>['notes'];
-  openIds: string[];
   onOpenNote: (id: string) => void;
 };
 
@@ -55,7 +54,15 @@ function entryScore(entry: PaletteEntry, terms: string[]) {
   return terms.reduce((score, term) => score + Math.min(fuzzyScore(title, term), 10 + fuzzyScore(details, term)), 0);
 }
 
-export function CommandPalette({ open, onOpenChange, returnFocus, commands, notes, openIds, onOpenNote }: CommandPaletteProps) {
+export function CommandPalette({ returnFocus, commands, onOpenNote }: CommandPaletteProps) {
+  const open = useUiStore((state) => state.paletteOpen);
+  const onOpenChange = useUiStore((state) => state.setPaletteOpen);
+  const { notes, openIds } = useWorkspaceStore(
+    useShallow((state) => ({
+      notes: state.searchIndex.notes,
+      openIds: state.openFiles,
+    })),
+  );
   const [query, setQuery] = useState('');
   const [highlighted, setHighlighted] = useState<string>();
   const input = useRef<HTMLInputElement>(null);
@@ -141,7 +148,7 @@ export function CommandPalette({ open, onOpenChange, returnFocus, commands, note
           <Dialog.Title className="sr-only">Command palette</Dialog.Title>
           <Dialog.Description className="sr-only">Search notes and commands. Type &gt; for commands only. Use arrow keys and Enter to select.</Dialog.Description>
           <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
-            <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <AppIcon icon={SearchIcon} size="regular" className="text-muted-foreground" />
             <input ref={input} role="combobox" aria-label="Search notes and commands" aria-expanded={open}
               aria-controls={listId} aria-autocomplete="list" aria-activedescendant={selected ? optionId(selected.id) : undefined}
               className="min-h-9 min-w-0 flex-1 rounded-md bg-transparent px-1 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
@@ -152,13 +159,13 @@ export function CommandPalette({ open, onOpenChange, returnFocus, commands, note
                 if (list.current) list.current.scrollTop = 0;
               }} />
             <Dialog.Close render={<Button type="button" variant="ghost" size="icon-sm" aria-label="Close command palette" />}>
-              <X aria-hidden="true" />
+              <AppIcon icon={Cancel01Icon} />
             </Dialog.Close>
           </div>
           <ul id={listId} ref={list} role="listbox" aria-label={commandsOnly ? 'Commands' : 'Notes and commands'}
             className="min-h-0 flex-1 overflow-y-auto p-1">
             {entries.map((entry) => {
-              const Icon = entry.kind === 'note' ? FileText : Command;
+              const Icon = entry.kind === 'note' ? FileTextIcon : CommandIcon;
               return (
                 <li key={entry.id} id={optionId(entry.id)} role="option"
                   aria-selected={selected?.id === entry.id} aria-disabled={entry.disabled || undefined}
@@ -167,7 +174,7 @@ export function CommandPalette({ open, onOpenChange, returnFocus, commands, note
                     selected?.id === entry.id && 'bg-accent text-accent-foreground')}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => select(entry)}>
-                  <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <AppIcon icon={Icon} size="regular" className="text-muted-foreground" />
                   <div className="min-w-0 flex-1">
                     <div className="truncate">{entry.label}</div>
                     {entry.description && <div className="truncate text-xs text-muted-foreground">{entry.description}</div>}

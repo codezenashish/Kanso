@@ -7,9 +7,14 @@ pub(super) async fn load(pool: &SqlitePool) -> Result<Option<Value>, DatabaseErr
 }
 
 #[cfg(test)]
-pub(super) async fn load_before_tab_pins(pool: &SqlitePool) -> Result<Option<Value>, DatabaseError> {
+pub(super) async fn load_before_tab_pins(
+    pool: &SqlitePool,
+) -> Result<Option<Value>, DatabaseError> {
     let query = include_str!("read_workspace.sql")
-        .replace("SELECT note_id, active, pinned FROM", "SELECT note_id, active, 0 AS pinned FROM")
+        .replace(
+            "SELECT note_id, active, pinned FROM",
+            "SELECT note_id, active, 0 AS pinned FROM",
+        )
         .replace("AND managed = 1 ORDER BY name", "AND 0 ORDER BY name");
     load_with_query(pool, &query).await
 }

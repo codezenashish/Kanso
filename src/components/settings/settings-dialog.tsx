@@ -1,13 +1,27 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { AlertDialog } from '@base-ui/react/alert-dialog';
 import { Dialog } from '@base-ui/react/dialog';
-import { Archive, History, Info, Keyboard, Palette, Search, Settings as SettingsIcon, SlidersHorizontal, Type, X } from 'lucide-react';
+import {
+  ArchiveIcon,
+  Cancel01Icon,
+  HistoryIcon,
+  InformationCircleIcon,
+  KeyboardIcon,
+  PaletteIcon,
+  SearchIcon,
+  SettingsIcon,
+  SlidersHorizontalIcon,
+  TextIcon,
+} from '@hugeicons/core-free-icons';
+import type { IconSvgElement } from '@hugeicons/react';
+import { AppIcon } from '@/components/ui/app-icon';
 import { editorLayouts } from '@/components/editor/editor-layout';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
-import { editorFontSizeRange, editorLineHeightRange, updateSettings, useSettings, type Settings } from '@/lib/settings';
+import { editorFontSizeRange, editorLineHeightRange, updateSettings, useSettings, type Settings } from '@/stores/settings-store';
+import { useUiStore } from '@/stores/ui-store';
 import { HistorySettings } from '@/components/history/history-settings';
-import { AttachmentSettings, type AttachmentSettingsProps } from './attachment-settings';
+import { AttachmentSettings } from './attachment-settings';
 import { workspaceShortcutLabel, workspaceShortcuts } from '@/lib/workspace-commands';
 import { version } from '../../../package.json';
 
@@ -17,13 +31,11 @@ const field = 'min-h-9 rounded-md border border-input bg-background px-2.5 text-
 
 type Option<Value extends string> = { id: Value; label: string };
 type PreferenceRow = { label: string; description?: string; control?: (id: string, descriptionId?: string) => ReactNode };
-type SettingsDialogProps = AttachmentSettingsProps & {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+type SettingsDialogProps = {
   onChangeEditorView: (view: Settings['editorView']) => void;
   onResetPreferences: () => void;
 };
-type SettingsSection = { title: string; icon: typeof SettingsIcon; rows: PreferenceRow[]; content?: ReactNode; };
+type SettingsSection = { title: string; icon: IconSvgElement; rows: PreferenceRow[]; content?: ReactNode; };
 
 function PreferenceSelect<Value extends string>({
   id, descriptionId, value, options, onChange,
@@ -84,7 +96,7 @@ function SettingsRow({ row }: { row: PreferenceRow }) {
   );
 }
 
-function SettingsContent({ onChangeEditorView, onResetPreferences, attachmentBusy, onAttachmentBusyChange, ...attachmentSettings }: Omit<SettingsDialogProps, 'open' | 'onOpenChange'> & {
+function SettingsContent({ onChangeEditorView, onResetPreferences, attachmentBusy, onAttachmentBusyChange }: SettingsDialogProps & {
   attachmentBusy: boolean;
   onAttachmentBusyChange: (busy: boolean) => void;
 }) {
@@ -96,7 +108,7 @@ function SettingsContent({ onChangeEditorView, onResetPreferences, attachmentBus
 
   const sections: SettingsSection[] = [
     {
-      title: 'General', icon: SlidersHorizontal, rows: [
+      title: 'General', icon: SlidersHorizontalIcon, rows: [
         { label: 'Editor mode', description: 'Choose the mode for Markdown notes.', control: (id, descriptionId) => (
           <PreferenceSelect id={id} descriptionId={descriptionId} value={settings.editorView} options={[
             { id: 'source', label: 'Source' }, { id: 'document', label: 'Visual' },
@@ -105,7 +117,7 @@ function SettingsContent({ onChangeEditorView, onResetPreferences, attachmentBus
       ],
     },
     {
-      title: 'Appearance', icon: Palette, rows: [
+      title: 'Appearance', icon: PaletteIcon, rows: [
         { label: 'Theme', description: 'Choose light, dark, or your system appearance.', control: (id, descriptionId) => (
           <PreferenceSelect id={id} descriptionId={descriptionId} value={settings.theme} options={[
             { id: 'system', label: 'System' }, { id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' },
@@ -114,7 +126,7 @@ function SettingsContent({ onChangeEditorView, onResetPreferences, attachmentBus
       ],
     },
     {
-      title: 'Editor', icon: Type, rows: [
+      title: 'Editor', icon: TextIcon, rows: [
         { label: 'Editor font', description: 'Typeface for note content.', control: (id, descriptionId) => (
           <PreferenceSelect id={id} descriptionId={descriptionId} value={settings.editorFont} options={[
             { id: 'sans', label: 'Sans serif' }, { id: 'serif', label: 'Serif' }, { id: 'mono', label: 'Monospace' },
@@ -147,7 +159,7 @@ function SettingsContent({ onChangeEditorView, onResetPreferences, attachmentBus
       ],
     },
     {
-      title: 'Keyboard Shortcuts', icon: Keyboard, rows: [
+      title: 'Keyboard Shortcuts', icon: KeyboardIcon, rows: [
         { label: 'Command palette', description: workspaceShortcutLabel(workspaceShortcuts.palette) },
         { label: 'New note', description: workspaceShortcutLabel(workspaceShortcuts.newNote) },
         { label: 'Search notes', description: workspaceShortcutLabel(workspaceShortcuts.search) },
@@ -162,17 +174,17 @@ function SettingsContent({ onChangeEditorView, onResetPreferences, attachmentBus
       ],
     },
     {
-      title: 'Files & Attachments', icon: Archive,
+      title: 'Files & Attachments', icon: ArchiveIcon,
       rows: [{ label: 'Attachment storage', description: 'Managed location, file limit, storage usage, cleanup, export, and restore.' }],
-      content: <AttachmentSettings {...attachmentSettings} onBusyChange={onAttachmentBusyChange} />,
+      content: <AttachmentSettings onBusyChange={onAttachmentBusyChange} />,
     },
     {
-      title: 'Version History', icon: History,
+      title: 'Version History', icon: HistoryIcon,
       rows: [{ label: 'Note versions', description: 'Automatic snapshots, snapshot interval, and retention limits.' }],
       content: <HistorySettings />,
     },
     {
-      title: 'About', icon: Info, rows: [
+      title: 'About', icon: InformationCircleIcon, rows: [
         { label: 'Kanso', description: `Version ${version} · Local Markdown workspace` },
       ],
     },
@@ -204,7 +216,7 @@ function SettingsContent({ onChangeEditorView, onResetPreferences, attachmentBus
       <header className="flex items-center gap-2 border-b border-border px-4 py-3 sm:gap-4 sm:px-5">
         <Dialog.Title className="text-lg font-semibold sm:flex-1">Settings</Dialog.Title>
         <div className="relative min-w-0 flex-1 sm:max-w-60">
-          <Search aria-hidden="true" className="pointer-events-none absolute inset-s-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <AppIcon icon={SearchIcon} size="regular" className="pointer-events-none absolute inset-s-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input ref={searchRef} readOnly={attachmentBusy} type="search" aria-label="Search settings" placeholder="Search settings"
             className={`${field} w-full ps-8`} value={query} onChange={(event) => {
               setQuery(event.target.value);
@@ -212,7 +224,7 @@ function SettingsContent({ onChangeEditorView, onResetPreferences, attachmentBus
             }} />
         </div>
         <Dialog.Close render={<Button variant="ghost" size="icon" disabled={attachmentBusy} aria-label="Close settings" title="Close settings" />}>
-          <X aria-hidden="true" />
+          <AppIcon icon={Cancel01Icon} />
         </Dialog.Close>
       </header>
       <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
@@ -225,7 +237,7 @@ function SettingsContent({ onChangeEditorView, onResetPreferences, attachmentBus
                 setQuery('');
                 if (contentRef.current) contentRef.current.scrollTop = 0;
               }}>
-              <Icon aria-hidden="true" />
+              <AppIcon icon={Icon} />
               {title}
             </Button>
           ))}
@@ -252,15 +264,17 @@ function SettingsContent({ onChangeEditorView, onResetPreferences, attachmentBus
   );
 }
 
-export function SettingsDialog({ open, onOpenChange, ...props }: SettingsDialogProps) {
+export function SettingsDialog(props: SettingsDialogProps) {
+  const open = useUiStore((state) => state.settingsOpen);
+  const setSettingsOpen = useUiStore((state) => state.setSettingsOpen);
   const [attachmentBusy, setAttachmentBusy] = useState(false);
   return (
     <Dialog.Root open={open} onOpenChange={(nextOpen, details) => {
       if (!nextOpen && attachmentBusy) details.cancel();
-      else onOpenChange(nextOpen);
+      else setSettingsOpen(nextOpen);
     }}>
       <Dialog.Trigger render={<Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label="Settings" title="Settings" />}>
-        <SettingsIcon aria-hidden="true" />
+        <AppIcon icon={SettingsIcon} />
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className={backdrop} />

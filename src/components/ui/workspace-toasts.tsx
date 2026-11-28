@@ -1,63 +1,29 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import { Cancel01Icon } from '@hugeicons/core-free-icons';
+import { AppIcon } from '@/components/ui/app-icon';
+import { useToastStore, type Toast } from '@/stores/toast-store';
 import { Button } from './button';
 
-type ToastInput = {
-  key: string;
-  kind: 'success' | 'error' | 'info';
-  message: string;
-  action?: { label: string; run: () => void };
-  duration?: number;
-};
-
-type Toast = ToastInput & { id: number; expires: number };
-const ToastContext = createContext<{ notify: (toast: ToastInput) => void; dismissByKey: (key: string) => void } | null>(null);
-
-export function useWorkspaceToast() {
-  const feedback = useContext(ToastContext);
-  if (!feedback) throw new Error('Workspace toast provider is missing');
-  return feedback;
-}
-
-export function WorkspaceToastProvider({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<Toast[]>([]);
-  const nextId = useRef(0);
-  const notify = useCallback((input: ToastInput) => {
-    const duration = input.duration ?? (input.kind === 'error' ? Infinity : 5000);
-    const toast = { ...input, id: ++nextId.current, expires: performance.now() + duration };
-    setToasts((current) => [...current.filter(({ key }) => key !== toast.key), toast]);
-  }, []);
-
-  const dismiss = useCallback((id: number) => {
-    setToasts((current) => current.filter((toast) => toast.id !== id));
-  }, []);
-  const dismissByKey = useCallback((key: string) => {
-    setToasts((current) => current.some((toast) => toast.key === key)
-      ? current.filter((toast) => toast.key !== key) : current);
-  }, []);
-  const feedback = useMemo(() => ({ notify, dismissByKey }), [notify, dismissByKey]);
+export function WorkspaceToasts() {
+  const toasts = useToastStore((state) => state.toasts);
+  const dismiss = useToastStore((state) => state.dismiss);
   const latestStatus = [...toasts].reverse().find(({ kind }) => kind !== 'error');
   const latestError = [...toasts].reverse().find(({ kind }) => kind === 'error');
 
-  return (
-    <ToastContext.Provider value={feedback}>
-      {children}
-      {createPortal(
-        <div aria-label="Notifications" role="region" className="pointer-events-none fixed inset-x-2 bottom-2 z-30 flex max-h-[min(50dvh,24rem)] flex-col items-end gap-2 overflow-y-auto sm:inset-x-auto sm:right-3">
-          <div role="status" aria-atomic="true" className="sr-only">
-            {latestStatus?.message}
-            {latestStatus?.action && ' Action available in Notifications.'}
-          </div>
-          <div role="alert" aria-atomic="true" className="sr-only">
-            {latestError?.message}
-            {latestError?.action && ' Action available in Notifications.'}
-          </div>
-          {toasts.map((toast) => <ToastCard key={toast.id} toast={toast} onDismiss={dismiss} />)}
-        </div>,
-        document.body,
-      )}
-    </ToastContext.Provider>
+  return createPortal(
+    <div aria-label="Notifications" role="region" className="pointer-events-none fixed inset-x-2 bottom-2 z-30 flex max-h-[min(50dvh,24rem)] flex-col items-end gap-2 overflow-y-auto sm:inset-x-auto sm:right-3">
+      <div role="status" aria-atomic="true" className="sr-only">
+        {latestStatus?.message}
+        {latestStatus?.action && ' Action available in Notifications.'}
+      </div>
+      <div role="alert" aria-atomic="true" className="sr-only">
+        {latestError?.message}
+        {latestError?.action && ' Action available in Notifications.'}
+      </div>
+      {toasts.map((toast) => <ToastCard key={toast.id} toast={toast} onDismiss={dismiss} />)}
+    </div>,
+    document.body,
   );
 }
 
@@ -102,7 +68,7 @@ function ToastCard({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number)
         }}>{toast.action.label}</Button>
       )}
       <Button type="button" size="icon-xs" variant="ghost" aria-label={`Dismiss notification: ${toast.message}`} onClick={dismiss}>
-        <X aria-hidden="true" />
+        <AppIcon icon={Cancel01Icon} />
       </Button>
     </div>
   );

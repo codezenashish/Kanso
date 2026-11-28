@@ -1,9 +1,10 @@
 import { AlertDialog } from '@base-ui/react/alert-dialog';
 import { Dialog } from '@base-ui/react/dialog';
-import { History, X } from 'lucide-react';
+import { Cancel01Icon, HistoryIcon } from '@hugeicons/core-free-icons';
+import { AppIcon } from '@/components/ui/app-icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import type { RestoreVersionResult } from '@/hooks/use-workspace-persistence';
+import type { RestoreVersionResult } from '@/stores/workspace-store';
 import { getNoteVersion, historyErrorMessage, listNoteVersions, type NoteVersionDetail, type NoteVersionSummary } from '@/lib/database/history-database';
 import { cn } from '@/lib/utils';
 import type { WorkspaceNode } from '@/lib/workspace-tree';
@@ -200,7 +201,7 @@ function HistoryContent({ note, onRestore, busy, setBusy }: NoteHistoryProps & {
           <Dialog.Title className="text-base font-semibold">Version history</Dialog.Title>
           <Dialog.Description className="truncate text-sm text-muted-foreground">{note.name}</Dialog.Description>
         </div>
-        <Dialog.Close render={<Button aria-label="Close version history" variant="ghost" size="icon" disabled={busy} />}><X aria-hidden="true" /></Dialog.Close>
+        <Dialog.Close render={<Button aria-label="Close version history" variant="ghost" size="icon" disabled={busy} />}><AppIcon icon={Cancel01Icon} /></Dialog.Close>
       </header>
       <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
         <nav aria-label="Saved versions" className="max-h-40 shrink-0 overflow-y-auto border-b border-border bg-sidebar p-2 sm:max-h-none sm:w-52 sm:border-e sm:border-b-0">
@@ -241,7 +242,7 @@ export function NoteHistoryButton(props: NoteHistoryProps) {
   return (
     <Dialog.Root onOpenChange={(open, details) => { if (!open && busy) details.cancel(); }}>
       <Dialog.Trigger render={<Button variant="ghost" size="icon-xs" aria-label="Version history" title="Version history" className="ms-auto text-muted-foreground" />}>
-        <History aria-hidden="true" />
+        <AppIcon icon={HistoryIcon} />
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className={backdrop} />

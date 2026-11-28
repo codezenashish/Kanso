@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertCircle, FileQuestion, FileText, FolderTree } from 'lucide-react';
+import { AlertCircleIcon, FileQuestionMarkIcon, FileTextIcon, StructureFolderIcon } from '@hugeicons/core-free-icons';
+import { AppIcon } from '@/components/ui/app-icon';
 import { cn } from '@/lib/utils';
 
 export const wikiPreviewId = 'wiki-link-preview';
@@ -101,6 +102,7 @@ export function WikiLinkPreview({ trigger, suppressed = false, resolvePreview }:
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key !== 'Escape') return;
       event.preventDefault();
+      event.stopPropagation();
       setDismissedKey(shownTrigger!.triggerKey);
       setVisibleKey(null);
       setRetainedTrigger(null);
@@ -154,13 +156,13 @@ export function WikiLinkPreview({ trigger, suppressed = false, resolvePreview }:
     >
       <div className="flex items-start gap-2">
         {info.status === 'resolved' ? (
-          <FileText aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
+          <AppIcon icon={FileTextIcon} size="regular" className="mt-0.5 text-primary" />
         ) : info.status === 'ambiguous' ? (
-          <FolderTree aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <AppIcon icon={StructureFolderIcon} size="regular" className="mt-0.5 text-muted-foreground" />
         ) : info.status === 'inactive' ? (
-          <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <AppIcon icon={AlertCircleIcon} size="regular" className="mt-0.5 text-muted-foreground" />
         ) : (
-          <FileQuestion aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <AppIcon icon={FileQuestionMarkIcon} size="regular" className="mt-0.5 text-muted-foreground" />
         )}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">

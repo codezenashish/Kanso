@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { ChevronDown, ChevronUp, X } from 'lucide-react';
+import { ArrowDown01Icon, ArrowUp01Icon, Cancel01Icon } from '@hugeicons/core-free-icons';
+import { AppIcon } from '@/components/ui/app-icon';
 import { Button } from '@/components/ui/button';
 import { normalizeNewlines } from '../source-newlines';
 import { replaceSearchMatches, scrollToSearchMatch, setSearchHighlights, visualSearchRuns, type SearchEditor } from './editor-search';
@@ -153,6 +154,7 @@ export function EditorSearchPanel({ readEditor, value, mode, replaceOpen, focusR
     const changed = replaceSearchMatches(target, all ? matches : [active], insert);
     setPosition(all ? undefined : active.from + insert.length);
     setConfirmation(undefined);
+    if (all) input.current?.focus({ preventScroll: true });
     // Identical replacements can leave the current document and search result intact.
     if (!all && !changed) navigate(1);
   }
@@ -179,9 +181,9 @@ export function EditorSearchPanel({ readEditor, value, mode, replaceOpen, focusR
             }
           }}
         />
-        <Button size="icon-sm" variant="ghost" aria-label="Previous match" title="Previous match (Shift+Enter)" disabled={!count} onClick={() => navigate(-1)}><ChevronUp /></Button>
-        <Button size="icon-sm" variant="ghost" aria-label="Next match" title="Next match (Enter)" disabled={!count} onClick={() => navigate(1)}><ChevronDown /></Button>
-        <Button size="icon-sm" variant="ghost" aria-label="Close find and replace" title="Close (Escape)" onClick={onClose}><X /></Button>
+        <Button size="icon-sm" variant="ghost" aria-label="Previous match" title="Previous match (Shift+Enter)" disabled={!count} onClick={() => navigate(-1)}><AppIcon icon={ArrowUp01Icon} /></Button>
+        <Button size="icon-sm" variant="ghost" aria-label="Next match" title="Next match (Enter)" disabled={!count} onClick={() => navigate(1)}><AppIcon icon={ArrowDown01Icon} /></Button>
+        <Button size="icon-sm" variant="ghost" aria-label="Close find and replace" title="Close (Escape)" onClick={onClose}><AppIcon icon={Cancel01Icon} /></Button>
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
         {([
@@ -206,7 +208,7 @@ export function EditorSearchPanel({ readEditor, value, mode, replaceOpen, focusR
       {confirming && (
         <div className="flex flex-wrap items-center gap-1 text-xs">
           <span className="mr-auto">Replace {count} {count === 1 ? 'match' : 'matches'} in this note?</span>
-          <Button size="sm" variant="ghost" onClick={() => setConfirmation(undefined)}>Cancel</Button>
+          <Button size="sm" variant="ghost" onClick={() => { setConfirmation(undefined); input.current?.focus({ preventScroll: true }); }}>Cancel</Button>
           <Button size="sm" variant="default" onClick={() => replace(true)}>Confirm replacement</Button>
         </div>
       )}

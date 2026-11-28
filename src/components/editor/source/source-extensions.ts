@@ -29,7 +29,7 @@ const decorationByPrefix = {
 };
 
 const kansoSyntaxMatches = new MatchDecorator({
-  regexp: /\[\[[^\[\]\n]+\]\]|\[\^[^\]\n]+\]|\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]|\$\$[^$\n]*\$\$|\$[^$\n]+\$|==[^=\n]+==|\^[^\s^]+\^|(?<!~)~[^\s~]+~(?!~)/gi,
+  regexp: /\[\[[^[\]\n]+\]\]|\[\^[^\]\n]+\]|\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]|\$\$[^$\n]*\$\$|\$[^$\n]+\$|==[^=\n]+==|\^[^\s^]+\^|(?<!~)~[^\s~]+~(?!~)/gi,
   decoration(match, view, from) {
     for (let node = syntaxTree(view.state).resolveInner(from, 1); node; ) {
       if (literalNodes.has(node.name)) return null;

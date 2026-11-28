@@ -11,6 +11,7 @@ export function isTagsProperty(property: NoteProperty) {
 }
 
 export function validTagName(value: string) {
+  // oxlint-disable-next-line no-control-regex -- Reject control characters in user-supplied names.
   return !!value.trim() && !/[,\u0000-\u001f\u007f]/.test(value);
 }
 

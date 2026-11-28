@@ -1,29 +1,49 @@
 import { useState, type FormEvent } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { tagKey, validTagName } from '@/lib/note-tags';
-import type { useWorkspace } from '@/hooks/use-workspace';
+import { useWorkspaceStore } from '@/stores/workspace-store';
 
 const field = 'h-8 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-2 focus-visible:outline-ring';
 
-export function TagManager({ workspace }: { workspace: ReturnType<typeof useWorkspace> }) {
+export function TagManager() {
+  const {
+    tagCatalog,
+    searchIndex,
+    loading,
+    saveStatus,
+    activeId,
+    openFile,
+    mutateTags,
+  } = useWorkspaceStore(
+    useShallow((state) => ({
+      tagCatalog: state.tagCatalog,
+      searchIndex: state.searchIndex,
+      loading: state.loading,
+      saveStatus: state.saveStatus,
+      activeId: state.activeNode?.id,
+      openFile: state.openFile,
+      mutateTags: state.mutateTags,
+    })),
+  );
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState('');
   const [newName, setNewName] = useState('');
   const [action, setAction] = useState<'rename' | 'merge' | 'remove'>('rename');
   const [target, setTarget] = useState('');
 
-  const tags = [...workspace.tagCatalog.values()].sort((a, b) => a.name.localeCompare(b.name));
+  const tags = [...tagCatalog.values()].sort((a, b) => a.name.localeCompare(b.name));
   const filtered = tags.filter((tag) => tag.key.includes(tagKey(query)));
-  const current = workspace.tagCatalog.get(selected);
-  const notes = current ? [...workspace.searchIndex.notes.values()].filter(({ tags }) =>
+  const current = tagCatalog.get(selected);
+  const notes = current ? [...searchIndex.notes.values()].filter(({ tags }) =>
     tags.some((name) => tagKey(name) === current.key)) : [];
-  const canChange = !workspace.loading && workspace.saveStatus !== 'conflict' && workspace.saveStatus !== 'unavailable';
+  const canChange = !loading && saveStatus !== 'conflict' && saveStatus !== 'unavailable';
 
   function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canChange || !validTagName(newName)) return;
-    if (workspace.mutateTags({ kind: 'create', name: newName })) setNewName('');
+    if (mutateTags({ kind: 'create', name: newName })) setNewName('');
   }
 
   function change(event: FormEvent<HTMLFormElement>) {
@@ -33,7 +53,7 @@ export function TagManager({ workspace }: { workspace: ReturnType<typeof useWork
     const label = action === 'remove' ? `Remove “${current.name}”`
       : action === 'merge' ? `Merge “${current.name}” into “${target.trim()}”` : `Rename “${current.name}” to “${target.trim()}”`;
     if (!window.confirm(`${label}? This affects ${count} notes, including ${current.archived} archived and ${current.trashed} in Trash.`)) return;
-    if (workspace.mutateTags({ kind: action, source: current.key, name: action === 'remove' ? undefined : target })) {
+    if (mutateTags({ kind: action, source: current.key, name: action === 'remove' ? undefined : target })) {
       setSelected(action === 'remove' ? '' : tagKey(target));
       setTarget('');
     }
@@ -71,7 +91,7 @@ export function TagManager({ workspace }: { workspace: ReturnType<typeof useWork
               {notes.map(({ note, path, archived }) => (
                 <li key={note.id}>
                   <button type="button" className="block w-full rounded px-2 py-1 text-left text-sm hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-sidebar-ring"
-                    aria-current={workspace.activeNode?.id === note.id ? 'page' : undefined} onClick={() => workspace.openFile(note.id)}>
+                    aria-current={activeId === note.id ? 'page' : undefined} onClick={() => openFile(note.id)}>
                     <span className="block truncate">{note.name}</span>
                     {(path || archived) && <span className="block truncate text-xs text-muted-foreground">{[path, archived ? 'Archived' : ''].filter(Boolean).join(' · ')}</span>}
                   </button>

@@ -1,3 +1,5 @@
+import { Alert02Icon, AlertSquareIcon, BulbIcon, InformationCircleIcon, ShieldAlertIcon } from '@hugeicons/core-free-icons';
+import { createIconElement } from '@/lib/create-icon-element';
 import { Node as TiptapNode } from '@tiptap/core';
 import { lift } from '@tiptap/pm/commands';
 import { closeHistory } from '@tiptap/pm/history';
@@ -15,32 +17,13 @@ const calloutKinds = [
 
 export type CalloutKind = (typeof calloutKinds)[number]['id'];
 
-const calloutIconPaths: Record<CalloutKind, string[]> = {
-  note: ['M12 16v-4', 'M12 8h.01', 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z'],
-  tip: ['M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5', 'M9 18h6', 'M10 22h4'],
-  important: ['M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z', 'M12 7v4', 'M12 15h.01'],
-  warning: ['m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z', 'M12 9v4', 'M12 17h.01'],
-  caution: ['M7.86 2h8.28L22 7.86v8.28L16.14 22H7.86L2 16.14V7.86z', 'M12 8v4', 'M12 16h.01'],
-};
-
-function createCalloutIcon(kind: CalloutKind): SVGSVGElement {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('width', '16');
-  svg.setAttribute('height', '16');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '2');
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('stroke-linejoin', 'round');
-  svg.setAttribute('aria-hidden', 'true');
-  for (const d of calloutIconPaths[kind]) {
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', d);
-    svg.appendChild(path);
-  }
-  return svg;
-}
+const calloutIcons = {
+  note: InformationCircleIcon,
+  tip: BulbIcon,
+  important: AlertSquareIcon,
+  warning: Alert02Icon,
+  caution: ShieldAlertIcon,
+} as const;
 
 function normalizeCalloutKind(value: unknown): CalloutKind {
   const lower = String(value ?? 'note').toLowerCase();
@@ -119,7 +102,7 @@ class CalloutNodeView implements NodeView {
     else this.dom.removeAttribute('data-callout-title');
 
     this.iconSlot.textContent = '';
-    this.iconSlot.appendChild(createCalloutIcon(kind));
+    this.iconSlot.appendChild(createIconElement(calloutIcons[kind]));
     this.select.value = kind;
     this.titleSpan.textContent = title;
     this.titleSpan.hidden = !title;

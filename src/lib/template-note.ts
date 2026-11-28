@@ -24,6 +24,7 @@ export type TemplateNotePlan =
     };
 
 const maxNoteNameLength = 180;
+// oxlint-disable-next-line no-control-regex -- Reject control characters in user-supplied names.
 const forbiddenNameChars = /[\u0000-\u001f\u007f/\\[\]|]/;
 const attachmentReferencePattern = /attachment(?::|&colon;)([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/gi;
 

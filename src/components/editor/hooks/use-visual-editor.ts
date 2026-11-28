@@ -21,6 +21,7 @@ type VisualEditorOptions = Omit<Parameters<typeof createVisualEditor>[1], 'onUpd
   value: string;
   wiki: ReturnType<Parameters<typeof createVisualEditor>[1]['wikiActions']>;
   onChange: (content: string) => void;
+  onCursorOffset?: (offset: number) => void;
 };
 
 function selectionMap(session: VisualSession) {
@@ -58,6 +59,12 @@ export function useVisualEditor(options: VisualEditorOptions) {
         onTransaction(updatedEditor) {
           const next = visualFormatting(updatedEditor.state);
           setFormats((previous) => sameFormatting(previous, next) ? previous : next);
+          const activeSession = session.current;
+          if (activeSession?.editor === updatedEditor) {
+            activeSession.serialization = undefined;
+            const { blocks } = selectionMap(activeSession);
+            latest.current.onCursorOffset?.(translatePosition(blocks, updatedEditor.state.selection.head, 'editor'));
+          }
         },
         onUpdate(updatedEditor, isExternalSync) {
           const activeSession = session.current;

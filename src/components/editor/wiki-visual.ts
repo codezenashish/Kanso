@@ -202,6 +202,7 @@ export function wikiVisualPlugin(
         if (!menu || event.isComposing) return false;
         const count = wikiMenuOptionCount(menu);
         if (event.key === 'Escape') {
+          event.stopPropagation();
           dismissed = previous;
           sync(view);
         } else if (event.key === 'Enter' && count) {

@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import ForceGraph2D, { type ForceGraphMethods } from 'react-force-graph-2d';
-import { Crosshair, FileText, Maximize, Minus, Plus } from 'lucide-react';
+import {
+  Add01Icon,
+  CrosshairIcon,
+  FileTextIcon,
+  MaximizeIcon,
+  MinusSignIcon,
+} from '@hugeicons/core-free-icons';
+import { AppIcon } from '@/components/ui/app-icon';
 import { Button } from '@/components/ui/button';
 import { menuItemClass, menuPopupClass } from '@/components/ui/menu-styles';
 import { cn } from '@/lib/utils';
-import { useTheme } from '@/components/ui/theme-toggle';
+import { useTheme } from '@/stores/settings-store';
 import type { WikiNote } from '@/lib/wiki-index';
 import type { NoteGraph } from './graph-data';
 import { graphForces, linkNoteId, readGraphColors, type CanvasEdge, type CanvasNote, type GraphCharge, type GraphLinkForce } from './graph-config';
@@ -276,14 +283,14 @@ export function GraphCanvas({ graph, activeId, focusId, compact, onOpenNote, onF
       {ready && (
         <div className="absolute end-1.5 top-1.5 flex gap-0.5 rounded-md border border-border bg-background p-0.5">
           {[
-            { name: 'Zoom out', icon: Minus, act: () => canvas.current?.zoom(Math.max(0.002, canvas.current.zoom() / 1.4), 0) },
-            { name: 'Zoom in', icon: Plus, act: () => canvas.current?.zoom(Math.min(12, canvas.current.zoom() * 1.4), 0) },
-            { name: 'Fit graph', icon: Maximize, act: fit },
+            { name: 'Zoom out', icon: MinusSignIcon, act: () => canvas.current?.zoom(Math.max(0.002, canvas.current.zoom() / 1.4), 0) },
+            { name: 'Zoom in', icon: Add01Icon, act: () => canvas.current?.zoom(Math.min(12, canvas.current.zoom() * 1.4), 0) },
+            { name: 'Fit graph', icon: MaximizeIcon, act: fit },
           ].map(({ name, icon: Icon, act }) => (
             <Button key={name} variant="ghost" size="icon-xs" aria-label={name} title={name} onClick={() => {
               shouldFit.current = false;
               act();
-            }}><Icon aria-hidden="true" /></Button>
+            }}><AppIcon icon={Icon} /></Button>
           ))}
         </div>
       )}
@@ -315,7 +322,7 @@ export function GraphCanvas({ graph, activeId, focusId, compact, onOpenNote, onF
               onOpenNote(id);
             }}
           >
-            <FileText aria-hidden="true" className="size-3.5 shrink-0" /> Open note
+            <AppIcon icon={FileTextIcon} size="compact" /> Open note
           </button>
           <button
             role="menuitem"
@@ -327,7 +334,7 @@ export function GraphCanvas({ graph, activeId, focusId, compact, onOpenNote, onF
               onFocusLocal(id);
             }}
           >
-            <Crosshair aria-hidden="true" className="size-3.5 shrink-0" /> Focus local graph
+            <AppIcon icon={CrosshairIcon} size="compact" /> Focus local graph
           </button>
         </div>
       )}

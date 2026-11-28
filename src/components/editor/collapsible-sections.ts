@@ -1,3 +1,5 @@
+import { ArrowDown01Icon } from '@hugeicons/core-free-icons';
+import { createIconElement } from '@/lib/create-icon-element';
 import { Extension } from '@tiptap/core';
 import type { Node as EditorNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
@@ -36,20 +38,7 @@ function createChevronButton(view: EditorView, headingPos: number, collapsed: bo
   button.title = collapsed ? 'Expand section' : 'Collapse section';
   button.setAttribute('data-collapsed', String(collapsed));
 
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('width', '14');
-  svg.setAttribute('height', '14');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '2');
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('stroke-linejoin', 'round');
-  svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  path.setAttribute('d', 'm6 9 6 6 6-6');
-  svg.appendChild(path);
-  button.appendChild(svg);
+  button.appendChild(createIconElement(ArrowDown01Icon, 'compact'));
 
   button.addEventListener('mousedown', (event) => {
     event.preventDefault();
@@ -158,7 +147,7 @@ export function collapsibleSectionsPlugin() {
 
         if (next.size && (tr.selectionSet || tr.docChanged)) {
           const { from, to } = newState.selection;
-          for (const collapsedPos of [...next]) {
+          for (const collapsedPos of next) {
             const node = newState.doc.nodeAt(collapsedPos);
             if (!node || node.type.name !== 'heading') {
               next.delete(collapsedPos);

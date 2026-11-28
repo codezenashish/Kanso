@@ -2,12 +2,22 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Collapsible } from '@base-ui/react/collapsible';
 import { isTauri } from '@tauri-apps/api/core';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { ChevronRight, ExternalLink, FileCode, FileText, FileType, Link2Off, Plus, type LucideIcon } from 'lucide-react';
+import {
+  Add01Icon,
+  ArrowRight01Icon,
+  ExternalLinkIcon,
+  FileCodeIcon,
+  FileTextIcon,
+  FileTypeIcon,
+  LinkOffIcon,
+} from '@hugeicons/core-free-icons';
+import type { IconSvgElement } from '@hugeicons/react';
+import { AppIcon } from '@/components/ui/app-icon';
 import type { NoteLink } from '@/lib/note-markdown';
 import type { WikiIndex } from '@/lib/wiki-index';
 import { getNoteFormat, type WorkspaceNode } from '@/lib/workspace-tree';
 import { Button } from '@/components/ui/button';
-import WarmTooltip from '@/components/ui/warm-tooltip';
+import { AppTooltip } from '@/components/ui/app-tooltip';
 import { cn } from '@/lib/utils';
 import { groupNoteLinks, notePreviewText, type LinkedNote } from './link-sections';
 
@@ -23,7 +33,7 @@ type NoteLinksProps = {
 
 const focusClass = 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sidebar-ring';
 const rowClass = cn(
-  'flex w-full min-w-0 items-start gap-1.5 rounded-sm px-1.5 py-1.5 text-start hover:bg-sidebar-accent active:bg-sidebar-border aria-current:bg-sidebar-accent aria-current:text-sidebar-accent-foreground',
+  'flex w-full min-w-0 items-start gap-1.5 rounded-sm px-1.5 py-1.5 text-start hover:bg-sidebar-accent active:bg-sidebar-border aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground',
   focusClass,
 );
 
@@ -33,7 +43,7 @@ function LinkSection({ title, count, empty, children }: { title: string; count: 
       <Collapsible.Root defaultOpen>
         <h3>
           <Collapsible.Trigger className={cn('group flex min-h-8 w-full cursor-pointer items-center gap-1 rounded-sm px-1 text-start text-xs font-medium hover:bg-sidebar-accent', focusClass)}>
-            <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 motion-safe:transition-transform group-aria-expanded:rotate-90" />
+            <AppIcon icon={ArrowRight01Icon} size="compact" className="motion-safe:transition-transform group-aria-expanded:rotate-90" />
             <span className="min-w-0 flex-1">{title}</span>
             <span className="px-1 text-muted-foreground tabular-nums">{count}</span>
           </Collapsible.Trigger>
@@ -46,10 +56,10 @@ function LinkSection({ title, count, empty, children }: { title: string; count: 
   );
 }
 
-function LinkLabel({ icon: Icon, name, detail, count }: { icon: LucideIcon; name: string; detail?: string; count: number }) {
+function LinkLabel({ icon: Icon, name, detail, count }: { icon: IconSvgElement; name: string; detail?: string; count: number }) {
   return (
     <>
-      <Icon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+      <AppIcon icon={Icon} size="compact" className="mt-0.5 text-muted-foreground" />
       <span className="min-w-0 flex-1">
         <span className="block wrap-anywhere text-xs leading-4 font-medium">{name}</span>
         {detail && detail !== name && <span className="block truncate text-[0.6875rem] leading-4 text-muted-foreground">{detail}</span>}
@@ -96,7 +106,7 @@ function LinkedNoteRow({ entry, current, onOpenNote, getNote }: Pick<NoteLinksPr
     <li>
       <Collapsible.Root open={referencesOpen} onOpenChange={setReferencesOpen}>
         <div className="flex items-start gap-0.5">
-          <WarmTooltip
+          <AppTooltip
             content={<LinkedNotePreview entry={entry} getNote={getNote} markdown={markdown} />}
             side="left"
             delay={350}
@@ -108,15 +118,15 @@ function LinkedNoteRow({ entry, current, onOpenNote, getNote }: Pick<NoteLinksPr
               className={cn(rowClass, 'flex-1 cursor-pointer')}
               onClick={() => onOpenNote(note.id, first?.offset)}
             >
-              <LinkLabel icon={yaml ? FileCode : markdown ? FileText : FileType} name={note.name} detail={note.path} count={hasMultipleReferences ? 1 : count} />
+              <LinkLabel icon={yaml ? FileCodeIcon : markdown ? FileTextIcon : FileTypeIcon} name={note.name} detail={note.path} count={hasMultipleReferences ? 1 : count} />
             </button>
-          </WarmTooltip>
+          </AppTooltip>
           {hasMultipleReferences && (
             <Collapsible.Trigger
               aria-label={`${count} references in ${note.name}`}
               className={cn('mt-1 flex min-h-6 cursor-pointer items-center gap-0.5 rounded-sm px-1 text-xs text-muted-foreground tabular-nums hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent', focusClass)}
             >
-              {count}<ChevronRight aria-hidden="true" className={cn('size-3', referencesOpen && 'rotate-90')} />
+              {count}<AppIcon icon={ArrowRight01Icon} size="small" className={cn(referencesOpen && 'rotate-90')} />
             </Collapsible.Trigger>
           )}
         </div>
@@ -160,7 +170,7 @@ export function NoteLinks({ links, index, noteId, onOpenNote, onFollow, canCreat
               setFailedTarget(undefined);
               void openUrl(href).catch(() => setFailedTarget(href));
             }}>
-              <LinkLabel icon={ExternalLink} name={label} detail={host} count={count} />
+              <LinkLabel icon={ExternalLinkIcon} name={label} detail={host} count={count} />
             </a>
             {failedTarget === href && <p role="status" className="px-1.5 text-xs text-destructive">Could not open this link.</p>}
           </li>
@@ -169,11 +179,11 @@ export function NoteLinks({ links, index, noteId, onOpenNote, onFollow, canCreat
       <LinkSection title="Unresolved Links" count={groups.unresolved.length} empty="No unresolved links.">
         {groups.unresolved.map(({ target, name, detail, count, wiki }) => (
           <li key={`${wiki}:${target}`} className="flex min-w-0 items-center gap-1 rounded-sm px-1.5 py-1.5 hover:bg-sidebar-accent">
-            <LinkLabel icon={Link2Off} name={name} detail={detail} count={count} />
+            <LinkLabel icon={LinkOffIcon} name={name} detail={detail} count={count} />
             {wiki && canCreate(target) && (
               <Button type="button" variant="ghost" size="icon-xs" className={cn('shrink-0 cursor-pointer', focusClass)}
                 aria-label={`Create note ${name}`} title={`Create note ${name}`} onClick={() => onFollow(target)}>
-                <Plus aria-hidden="true" />
+                <AppIcon icon={Add01Icon} />
               </Button>
             )}
           </li>

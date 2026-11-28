@@ -1,9 +1,10 @@
 import { Select as SelectPrimitive } from '@base-ui/react/select';
-import { Check, ChevronDown } from 'lucide-react';
-import type { ComponentType } from 'react';
+import { ArrowDown01Icon, CheckIcon } from '@hugeicons/core-free-icons';
+import type { IconSvgElement } from '@hugeicons/react';
+import { AppIcon } from '@/components/ui/app-icon';
 import { cn } from '@/lib/utils';
 
-export type SelectOption = { value: string; label: string; disabled?: boolean; icon?: ComponentType<{ className?: string }> };
+export type SelectOption = { value: string; label: string; disabled?: boolean; icon?: IconSvgElement };
 
 type SelectProps = {
   id?: string;
@@ -33,7 +34,7 @@ export function Select({ id, value, options, onValueChange, className, triggerCl
         {...aria}
       >
         <SelectPrimitive.Value className="min-w-0 flex-1 truncate" />
-        <SelectPrimitive.Icon className="shrink-0 text-muted-foreground"><ChevronDown className="size-3.5" /></SelectPrimitive.Icon>
+        <SelectPrimitive.Icon className="shrink-0 text-muted-foreground"><AppIcon icon={ArrowDown01Icon} size="compact" /></SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
       <SelectPrimitive.Portal>
         <SelectPrimitive.Positioner sideOffset={4} align={align} className="z-50 outline-none">
@@ -49,8 +50,8 @@ export function Select({ id, value, options, onValueChange, className, triggerCl
                   disabled={option.disabled}
                   className="flex min-h-8 cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[selected]:font-medium data-[disabled]:pointer-events-none data-[disabled]:opacity-45"
                 >
-                  <span className="flex min-w-0 flex-1 items-center gap-2 truncate">{option.icon && <option.icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}{option.label}</span>
-                  <SelectPrimitive.ItemIndicator className="flex size-4 shrink-0 items-center justify-center"><Check className="size-3.5" /></SelectPrimitive.ItemIndicator>
+                  <span className="flex min-w-0 flex-1 items-center gap-2 truncate">{option.icon && <AppIcon icon={option.icon} size="compact" className="text-muted-foreground" />}{option.label}</span>
+                  <SelectPrimitive.ItemIndicator className="flex size-4 shrink-0 items-center justify-center"><AppIcon icon={CheckIcon} size="compact" /></SelectPrimitive.ItemIndicator>
                 </SelectPrimitive.Item>
               ))}
             </SelectPrimitive.List>

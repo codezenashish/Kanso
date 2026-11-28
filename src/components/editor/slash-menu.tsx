@@ -1,10 +1,30 @@
 import { useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  AlertTriangle, BookmarkPlus, CheckSquare, Code2, CornerDownLeft, Heading1,
-  Heading2, Heading3, Info, Lightbulb, List, ListOrdered, MessageSquareWarning,
-  Minus, Quote, Search, ShieldAlert, Sigma, SquareFunction, Table2, Type, Workflow,
-} from 'lucide-react';
+  Alert02Icon,
+  AlertSquareIcon,
+  BulbIcon,
+  CheckmarkSquare02Icon,
+  CodeSquareIcon,
+  CornerDownLeftIcon,
+  FunctionSquareIcon,
+  Heading01Icon,
+  Heading02Icon,
+  Heading03Icon,
+  InformationCircleIcon,
+  ListIcon,
+  ListOrderedIcon,
+  MinusSignIcon,
+  SearchIcon,
+  ShieldAlertIcon,
+  SummationIcon,
+  Table02Icon,
+  TextFootnoteIcon,
+  TextIcon,
+  TextQuoteIcon,
+  WorkflowIcon,
+} from '@hugeicons/core-free-icons';
+import { AppIcon } from '@/components/ui/app-icon';
 import { Extension } from '@tiptap/core';
 import { closeHistory } from '@tiptap/pm/history';
 import { Plugin, Selection, TextSelection, type Command } from '@tiptap/pm/state';
@@ -15,26 +35,26 @@ import { mermaidEditMetaKey } from './mermaid-visual';
 import type { MarkdownAction } from './toolbar/markdown-toolbar';
 
 const commands = [
-  { id: 'text', keywords: 'paragraph', title: 'Text', description: 'Start writing with plain text', icon: Type, action: { type: 'heading', level: 0 } },
-  { id: 'heading-1', title: 'Heading 1', description: 'Big section heading', icon: Heading1, action: { type: 'heading', level: 1 } },
-  { id: 'heading-2', title: 'Heading 2', description: 'Medium section heading', icon: Heading2, action: { type: 'heading', level: 2 } },
-  { id: 'heading-3', title: 'Heading 3', description: 'Small section heading', icon: Heading3, action: { type: 'heading', level: 3 } },
-  { id: 'bullet', title: 'Bullet List', description: 'Create a simple bulleted list', icon: List, action: { type: 'bulletList' } },
-  { id: 'numbered', title: 'Numbered List', description: 'Create a numbered list', icon: ListOrdered, action: { type: 'orderedList' } },
-  { id: 'checklist', title: 'Checklist', description: 'Track tasks with checkboxes', icon: CheckSquare },
-  { id: 'quote', title: 'Quote', description: 'Highlight a quote or important text', icon: Quote, action: { type: 'quote' } },
-  { id: 'callout-note', keywords: 'callout info note admonition', title: 'Note Callout', description: 'Highlight helpful background context', icon: Info, action: { type: 'callout', kind: 'note' } },
-  { id: 'callout-tip', keywords: 'callout tip hint suggestion', title: 'Tip Callout', description: 'Share a helpful tip or best practice', icon: Lightbulb, action: { type: 'callout', kind: 'tip' } },
-  { id: 'callout-important', keywords: 'callout important key', title: 'Important Callout', description: 'Emphasize essential information', icon: MessageSquareWarning, action: { type: 'callout', kind: 'important' } },
-  { id: 'callout-warning', keywords: 'callout warning alert', title: 'Warning Callout', description: 'Warn about potential issues', icon: AlertTriangle, action: { type: 'callout', kind: 'warning' } },
-  { id: 'callout-caution', keywords: 'callout caution danger', title: 'Caution Callout', description: 'Flag high-risk actions or pitfalls', icon: ShieldAlert, action: { type: 'callout', kind: 'caution' } },
-  { id: 'code', title: 'Code Block', description: 'Add a block of preformatted code', icon: Code2, action: { type: 'codeBlock' } },
-  { id: 'mermaid', keywords: 'mermaid diagram flowchart sequence graph chart', title: 'Mermaid Diagram', description: 'Render a flowchart or sequence diagram', icon: Workflow, action: { type: 'mermaid' } },
-  { id: 'math-equation', keywords: 'latex katex block formula display', title: 'Math Equation', description: 'Add a centered LaTeX block equation', icon: SquareFunction, action: { type: 'mathBlock' } },
-  { id: 'inline-math', keywords: 'latex katex formula symbol', title: 'Inline Math', description: 'Insert an inline LaTeX expression', icon: Sigma, action: { type: 'inlineMath' } },
-  { id: 'footnote', keywords: 'footnote citation reference note', title: 'Footnote', description: 'Insert a footnote reference and definition', icon: BookmarkPlus, action: { type: 'footnote' } },
-  { id: 'table', title: 'Table', description: 'Insert a table to organize data', icon: Table2 },
-  { id: 'divider', title: 'Divider', description: 'Add a horizontal divider', icon: Minus },
+  { id: 'text', keywords: 'paragraph', title: 'Text', description: 'Start writing with plain text', icon: TextIcon, action: { type: 'heading', level: 0 } },
+  { id: 'heading-1', title: 'Heading 1', description: 'Big section heading', icon: Heading01Icon, action: { type: 'heading', level: 1 } },
+  { id: 'heading-2', title: 'Heading 2', description: 'Medium section heading', icon: Heading02Icon, action: { type: 'heading', level: 2 } },
+  { id: 'heading-3', title: 'Heading 3', description: 'Small section heading', icon: Heading03Icon, action: { type: 'heading', level: 3 } },
+  { id: 'bullet', title: 'Bullet List', description: 'Create a simple bulleted list', icon: ListIcon, action: { type: 'bulletList' } },
+  { id: 'numbered', title: 'Numbered List', description: 'Create a numbered list', icon: ListOrderedIcon, action: { type: 'orderedList' } },
+  { id: 'checklist', title: 'Checklist', description: 'Track tasks with checkboxes', icon: CheckmarkSquare02Icon },
+  { id: 'quote', title: 'Quote', description: 'Highlight a quote or important text', icon: TextQuoteIcon, action: { type: 'quote' } },
+  { id: 'callout-note', keywords: 'callout info note admonition', title: 'Note Callout', description: 'Highlight helpful background context', icon: InformationCircleIcon, action: { type: 'callout', kind: 'note' } },
+  { id: 'callout-tip', keywords: 'callout tip hint suggestion', title: 'Tip Callout', description: 'Share a helpful tip or best practice', icon: BulbIcon, action: { type: 'callout', kind: 'tip' } },
+  { id: 'callout-important', keywords: 'callout important key', title: 'Important Callout', description: 'Emphasize essential information', icon: AlertSquareIcon, action: { type: 'callout', kind: 'important' } },
+  { id: 'callout-warning', keywords: 'callout warning alert', title: 'Warning Callout', description: 'Warn about potential issues', icon: Alert02Icon, action: { type: 'callout', kind: 'warning' } },
+  { id: 'callout-caution', keywords: 'callout caution danger', title: 'Caution Callout', description: 'Flag high-risk actions or pitfalls', icon: ShieldAlertIcon, action: { type: 'callout', kind: 'caution' } },
+  { id: 'code', title: 'Code Block', description: 'Add a block of preformatted code', icon: CodeSquareIcon, action: { type: 'codeBlock' } },
+  { id: 'mermaid', keywords: 'mermaid diagram flowchart sequence graph chart', title: 'Mermaid Diagram', description: 'Render a flowchart or sequence diagram', icon: WorkflowIcon, action: { type: 'mermaid' } },
+  { id: 'math-equation', keywords: 'latex katex block formula display', title: 'Math Equation', description: 'Add a centered LaTeX block equation', icon: FunctionSquareIcon, action: { type: 'mathBlock' } },
+  { id: 'inline-math', keywords: 'latex katex formula symbol', title: 'Inline Math', description: 'Insert an inline LaTeX expression', icon: SummationIcon, action: { type: 'inlineMath' } },
+  { id: 'footnote', keywords: 'footnote citation reference note', title: 'Footnote', description: 'Insert a footnote reference and definition', icon: TextFootnoteIcon, action: { type: 'footnote' } },
+  { id: 'table', title: 'Table', description: 'Insert a table to organize data', icon: Table02Icon },
+  { id: 'divider', title: 'Divider', description: 'Add a horizontal divider', icon: MinusSignIcon },
 ] as const;
 
 type SlashCommand = (typeof commands)[number];
@@ -179,6 +199,7 @@ export function slashCommandPlugin(publish: (menu: SlashMenuState | null) => voi
   function handleKey(view: EditorView, event: KeyboardEvent) {
     if (!current || event.isComposing || view.composing) return false;
     if (event.key === 'Escape') {
+      event.stopPropagation();
       dismissed = true;
       view.focus();
       sync(view);
@@ -259,7 +280,7 @@ export function SlashMenu({ menu }: { menu: SlashMenuState }) {
       }}
     >
       <div className="flex shrink-0 items-center gap-3 border-b border-border/60 px-4 py-3 text-muted-foreground focus-within:text-popover-foreground">
-        <Search aria-hidden="true" className="size-4 shrink-0" />
+        <AppIcon icon={SearchIcon} size="regular" />
         <input
           role="combobox"
           aria-label="Search commands"
@@ -297,12 +318,12 @@ export function SlashMenu({ menu }: { menu: SlashMenuState }) {
               index === menu.selected && 'bg-accent text-accent-foreground')}
             onClick={() => menu.choose(command)}
           >
-            <command.icon aria-hidden="true" className="size-4 justify-self-center opacity-85" />
+            <AppIcon icon={command.icon} size="regular" className="justify-self-center opacity-85" />
             <div className="min-w-0">
               <div className="text-sm leading-tight">{command.title}</div>
               <div className="text-xs leading-snug text-muted-foreground group-hover:text-accent-foreground group-aria-selected:text-accent-foreground">{command.description}</div>
             </div>
-            {index === menu.selected && <CornerDownLeft aria-hidden="true" className="size-4 text-accent-foreground" />}
+            {index === menu.selected && <AppIcon icon={CornerDownLeftIcon} size="regular" className="text-accent-foreground" />}
           </div>
         )) : <p role="status" className="px-3 py-2 text-sm text-muted-foreground">No matching commands.</p>}
       </div>

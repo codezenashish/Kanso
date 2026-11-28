@@ -112,9 +112,12 @@ fn copies_existing_v1_workspace_migrates_and_recovers_from_failures() {
                 }
             ]
         });
-        workspace::write_nodes(&mut source_pool.acquire().await.unwrap(), &seeded_nodes.to_string())
-            .await
-            .unwrap();
+        workspace::write_nodes(
+            &mut source_pool.acquire().await.unwrap(),
+            &seeded_nodes.to_string(),
+        )
+        .await
+        .unwrap();
         sqlx::query(
             "INSERT INTO tags (workspace_id, name) VALUES ('local', 'kanso'), ('local', 'release');
              INSERT INTO note_tags (workspace_id, note_id, tag_name) VALUES ('local', 'note-md', 'kanso'), ('local', 'note-md', 'release');
@@ -186,9 +189,16 @@ fn copies_existing_v1_workspace_migrates_and_recovers_from_failures() {
         });
         let revision = migrated_snapshot["revision"].as_i64().unwrap();
         assert!(
-            save_with_history_at(&copy_pool, Some(revision), bad_snapshot, None, None, 500_000)
-                .await
-                .is_err()
+            save_with_history_at(
+                &copy_pool,
+                Some(revision),
+                bad_snapshot,
+                None,
+                None,
+                500_000
+            )
+            .await
+            .is_err()
         );
         assert_eq!(
             workspace::load(&copy_pool).await.unwrap().unwrap(),
@@ -440,9 +450,10 @@ fn end_to_end_attachments_versions_backup_restore_and_cleanup_recovery() {
                 .unwrap_err(),
             AttachmentError::ManagedFileMissing
         );
-        let repaired = test_support_import_bytes(&pool, dir.path(), "n-main", "diagram.png", TINY_PNG)
-            .await
-            .unwrap();
+        let repaired =
+            test_support_import_bytes(&pool, dir.path(), "n-main", "diagram.png", TINY_PNG)
+                .await
+                .unwrap();
         assert_eq!(repaired.id, png.id);
         let (_, restored_path) = load_attachment(&pool, dir.path(), "n-main", &png.id)
             .await
@@ -504,7 +515,10 @@ fn end_to_end_attachments_versions_backup_restore_and_cleanup_recovery() {
             .await
             .unwrap();
         assert_eq!(versions.len(), 3);
-        let v2_summary = versions.iter().find(|v| v.attachment_ids.len() == 2).unwrap();
+        let v2_summary = versions
+            .iter()
+            .find(|v| v.attachment_ids.len() == 2)
+            .unwrap();
         let v2_detail = get_version(&target_pool, &recovered_note_id, &v2_summary.id)
             .await
             .unwrap();
@@ -557,9 +571,15 @@ fn end_to_end_attachments_versions_backup_restore_and_cleanup_recovery() {
         let _ = create_manual_snapshot_at(&target_pool, &recovered_note_id, 2_100_000)
             .await
             .unwrap();
-        let pruned = prune_versions_at(&target_pool, Some(&recovered_note_id), Some(1), None, 2_100_000)
-            .await
-            .unwrap();
+        let pruned = prune_versions_at(
+            &target_pool,
+            Some(&recovered_note_id),
+            Some(1),
+            None,
+            2_100_000,
+        )
+        .await
+        .unwrap();
         assert!(pruned.deleted_versions >= 1);
 
         pool.close().await;
@@ -595,9 +615,10 @@ fn template_note_preserves_properties_and_valid_attachments_across_template_remo
             .unwrap()
             .unwrap();
 
-        let valid_png = test_support_import_bytes(&pool, dir.path(), "tpl-1", "cover.png", TINY_PNG)
-            .await
-            .unwrap();
+        let valid_png =
+            test_support_import_bytes(&pool, dir.path(), "tpl-1", "cover.png", TINY_PNG)
+                .await
+                .unwrap();
         let missing_id = "99999999-9999-4999-8999-999999999999";
         let template_content = format!(
             "# Brief\n\n![Cover](attachment:{})\n\n![Broken](attachment:{missing_id})\n",
@@ -729,4 +750,3 @@ fn template_note_preserves_properties_and_valid_attachments_across_template_remo
         pool.close().await;
     });
 }
-

@@ -102,7 +102,10 @@ fn migrates_pre_version_workspace_and_persists_across_restarts() {
         let att = test_support_import_bytes(&pool, dir.path(), "note-1", "pixel.png", TINY_PNG)
             .await
             .unwrap();
-        let before_upgrade = workspace::load_before_tab_pins(&pool).await.unwrap().unwrap();
+        let before_upgrade = workspace::load_before_tab_pins(&pool)
+            .await
+            .unwrap()
+            .unwrap();
         pool.close().await;
 
         let pool = connect(dir.path()).await;

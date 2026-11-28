@@ -1,7 +1,8 @@
 import { useId, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { ContextMenu } from '@base-ui/react/context-menu';
-import { Crosshair, Search } from 'lucide-react';
+import { CrosshairIcon, SearchIcon } from '@hugeicons/core-free-icons';
+import { AppIcon } from '@/components/ui/app-icon';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 import { menuItemClass, menuPopupClass, menuPositionerClass } from '@/components/ui/menu-styles';
@@ -41,7 +42,7 @@ export function GraphControls({ filters, onChange, folders, tags, mode }: GraphC
   return (
     <div className="grid min-w-0 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-1.5">
       <label className="relative min-w-0">
-        <Search aria-hidden="true" className="pointer-events-none absolute start-2 top-1.5 size-3.5 text-muted-foreground" />
+        <AppIcon icon={SearchIcon} size="compact" className="pointer-events-none absolute start-2 top-1.5 text-muted-foreground" />
         <input
           type="search" aria-label="Search graph notes" placeholder="Search notes"
           className={fieldClass + ' ps-7'}
@@ -110,7 +111,7 @@ export function GraphNoteList({ graph, activeId, focusId, searching, onOpen, onF
                       title={`Open ${note.path}`}
                       onClick={() => onOpen(note.id)}
                       onKeyDown={openRowContextMenu}
-                      className="min-w-0 flex-1 truncate rounded-sm px-1.5 py-1 text-start text-xs text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-current:font-semibold"
+                      className="min-w-0 flex-1 truncate rounded-sm px-1.5 py-1 text-start text-xs text-foreground hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=page]:font-semibold"
                     />
                   }
                 >
@@ -139,7 +140,7 @@ export function GraphNoteList({ graph, activeId, focusId, searching, onOpen, onF
                 onClick={() => onFocusLocal(note.id)}
                 className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
               >
-                <Crosshair aria-hidden="true" className="size-3" />
+                <AppIcon icon={CrosshairIcon} size="small" />
               </button>
             </li>
           ))}

@@ -11,11 +11,12 @@ use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
 use std::fmt;
 use std::path::PathBuf;
 use std::time::Duration;
+use tauri::async_runtime::Mutex;
 use tauri::{AppHandle, Manager};
-use tauri_plugin_sql::{DbInstances, DbPool};
 
 const WORKSPACE_ID: &str = "local";
-const DATABASE: &str = "sqlite:kanso.db";
+#[derive(Default)]
+pub(super) struct WorkspaceDatabase(Mutex<Option<SqlitePool>>);
 
 #[derive(Debug)]
 pub enum DatabaseError {
@@ -69,15 +70,13 @@ fn app_data_directory(app: &AppHandle) -> Result<PathBuf, DatabaseError> {
 }
 
 async fn database(app: &AppHandle) -> Result<SqlitePool, DatabaseError> {
-    let instances = app.state::<DbInstances>();
-    // Hold the write lock until migrations finish so concurrent commands share one pool.
-    let mut pools = instances.0.write().await;
-    if let Some(DbPool::Sqlite(pool)) = pools.get(DATABASE) {
+    let database = app.state::<WorkspaceDatabase>();
+    // Keep initialization and migrations behind the same lock as pool publication.
+    let mut cached_pool = database.0.lock().await;
+    if let Some(pool) = cached_pool.as_ref() {
         return Ok(pool.clone());
     }
 
-    // The plugin's relative SQLite URLs resolve under the app config directory.
-    // Register the pool explicitly to use the local data directory and per-connection settings.
     let directory = app_data_directory(app)?;
     std::fs::create_dir_all(&directory).map_err(DatabaseError::DirectoryCreate)?;
     let options = SqliteConnectOptions::new()
@@ -88,7 +87,7 @@ async fn database(app: &AppHandle) -> Result<SqlitePool, DatabaseError> {
         .busy_timeout(Duration::from_secs(5));
     let pool = SqlitePoolOptions::new().connect_with(options).await?;
     migrations::WORKSPACE_MIGRATIONS.run(&pool).await?;
-    pools.insert(DATABASE.to_owned(), DbPool::Sqlite(pool.clone()));
+    *cached_pool = Some(pool.clone());
     Ok(pool)
 }
 

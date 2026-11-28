@@ -1,9 +1,11 @@
+import { CheckIcon, CopyIcon, ListOrderedIcon, TextWrapIcon } from '@hugeicons/core-free-icons';
+import { createIconElement } from '@/lib/create-icon-element';
 import { closeHistory } from '@tiptap/pm/history';
 import type { Node as EditorNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet, type EditorView, type NodeView } from '@tiptap/pm/view';
 import { highlightCodeTokens } from './extensions/code-syntax';
-import { getSettings } from '@/lib/settings';
+import { getSettings } from '@/stores/settings-store';
 
 const codeLanguages = [
   { id: '', label: 'Plain text' },
@@ -89,45 +91,6 @@ export function codeHighlightPlugin() {
   });
 }
 
-function createSvgIcon(paths: string[]): SVGSVGElement {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('width', '14');
-  svg.setAttribute('height', '14');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '2');
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('stroke-linejoin', 'round');
-  svg.setAttribute('aria-hidden', 'true');
-  for (const d of paths) {
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', d);
-    svg.appendChild(path);
-  }
-  return svg;
-}
-
-const copyIconPaths = [
-  'M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2',
-  'M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z',
-];
-const checkIconPaths = ['M20 6 9 17l-5-5'];
-const wrapIconPaths = [
-  'M3 6h18',
-  'M3 12h15a3 3 0 1 1 0 6h-4',
-  'm16 16-2 2 2 2',
-  'M3 18h7',
-];
-const lineNumberIconPaths = [
-  'M10 6h11',
-  'M10 12h11',
-  'M10 18h11',
-  'M4 6h1v4',
-  'M4 10h2',
-  'M6 18H4c0-1 2-2 2-3s-1-1.5-2-1',
-];
-
 function findTextPositionAtOffset(codeEl: HTMLElement, targetOffset: number): { node: Node; offset: number } | null {
   const walker = document.createTreeWalker(codeEl, NodeFilter.SHOW_TEXT);
   let consumed = 0;
@@ -198,7 +161,7 @@ export class CodeBlockNodeView implements NodeView {
     this.lineNumberButton.title = 'Toggle line numbers';
     this.lineNumberButton.setAttribute('aria-label', 'Toggle line numbers');
     this.lineNumberButton.setAttribute('aria-pressed', String(this.showLineNumbers));
-    this.lineNumberButton.appendChild(createSvgIcon(lineNumberIconPaths));
+    this.lineNumberButton.appendChild(createIconElement(ListOrderedIcon, 'compact'));
     this.lineNumberButton.addEventListener('mousedown', (event) => event.preventDefault());
     this.lineNumberButton.addEventListener('click', () => {
       this.showLineNumbers = !this.showLineNumbers;
@@ -213,7 +176,7 @@ export class CodeBlockNodeView implements NodeView {
     this.wrapButton.title = 'Toggle word wrap';
     this.wrapButton.setAttribute('aria-label', 'Toggle word wrap');
     this.wrapButton.setAttribute('aria-pressed', String(this.wordWrap));
-    this.wrapButton.appendChild(createSvgIcon(wrapIconPaths));
+    this.wrapButton.appendChild(createIconElement(TextWrapIcon, 'compact'));
     this.wrapButton.addEventListener('mousedown', (event) => event.preventDefault());
     this.wrapButton.addEventListener('click', () => {
       this.wordWrap = !this.wordWrap;
@@ -229,7 +192,7 @@ export class CodeBlockNodeView implements NodeView {
     this.copyButton.setAttribute('aria-label', 'Copy code');
     this.copyIconSlot = document.createElement('span');
     this.copyIconSlot.className = 'inline-flex items-center';
-    this.copyIconSlot.appendChild(createSvgIcon(copyIconPaths));
+    this.copyIconSlot.appendChild(createIconElement(CopyIcon, 'compact'));
     this.copyLabel = document.createElement('span');
     this.copyLabel.textContent = 'Copy';
     this.copyButton.append(this.copyIconSlot, this.copyLabel);
@@ -329,13 +292,13 @@ export class CodeBlockNodeView implements NodeView {
 
   private showCopiedFeedback() {
     this.copyIconSlot.textContent = '';
-    this.copyIconSlot.appendChild(createSvgIcon(checkIconPaths));
+    this.copyIconSlot.appendChild(createIconElement(CheckIcon, 'compact'));
     this.copyLabel.textContent = 'Copied';
     this.copyButton.setAttribute('data-copied', 'true');
     if (this.copyResetTimer !== null) window.clearTimeout(this.copyResetTimer);
     this.copyResetTimer = window.setTimeout(() => {
       this.copyIconSlot.textContent = '';
-      this.copyIconSlot.appendChild(createSvgIcon(copyIconPaths));
+      this.copyIconSlot.appendChild(createIconElement(CopyIcon, 'compact'));
       this.copyLabel.textContent = 'Copy';
       this.copyButton.removeAttribute('data-copied');
       this.copyResetTimer = null;

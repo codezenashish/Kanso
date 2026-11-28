@@ -1,7 +1,8 @@
-import * as React from "react";
-import { Sun, Moon, Monitor } from "lucide-react";
+import { MonitorIcon, MoonIcon, SunIcon } from '@hugeicons/core-free-icons';
+import type { IconSvgElement } from '@hugeicons/react';
+import { AppIcon } from '@/components/ui/app-icon';
 import { Select } from "@/components/ui/select";
-import { updateSettings, useSettings, type Settings } from "@/lib/settings";
+import { useTheme, type Settings } from "@/stores/settings-store";
 import { cn } from "@/lib/utils";
 
 /* -------------------------------------------------------------------------- */
@@ -9,146 +10,18 @@ import { cn } from "@/lib/utils";
 /* -------------------------------------------------------------------------- */
 
 type Theme = Settings["theme"];
-type ResolvedTheme = "light" | "dark";
 
 interface ThemeOption {
   value: Theme;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: IconSvgElement;
 }
 
 const THEME_OPTIONS: readonly ThemeOption[] = [
-  { value: "light", label: "Light", icon: Sun },
-  { value: "system", label: "System", icon: Monitor },
-  { value: "dark", label: "Dark", icon: Moon },
+  { value: "light", label: "Light", icon: SunIcon },
+  { value: "system", label: "System", icon: MonitorIcon },
+  { value: "dark", label: "Dark", icon: MoonIcon },
 ] as const;
-
-interface ThemeContextValue {
-  theme: Theme;
-  resolvedTheme: ResolvedTheme;
-  setTheme: (theme: Theme) => void;
-  toggleTheme: () => void;
-}
-
-/* -------------------------------------------------------------------------- */
-/* Snappy Transition Helper                                                   */
-/* -------------------------------------------------------------------------- */
-
-/**
- * Temporarily disables CSS transitions across all DOM elements during theme
- * changes to ensure instant, snappy visual switching without duration lag.
- */
-function disableTransitions() {
-  if (typeof document === "undefined") return () => {};
-
-  const css = document.createElement("style");
-  css.setAttribute("type", "text/css");
-  css.appendChild(
-    document.createTextNode(
-      `*, *::before, *::after {
-        -webkit-transition: none !important;
-        -moz-transition: none !important;
-        -o-transition: none !important;
-        -ms-transition: none !important;
-        transition: none !important;
-      }`
-    )
-  );
-  document.head.appendChild(css);
-
-  return () => {
-    // Force a synchronous reflow so classes apply with 0ms transition
-    void window.getComputedStyle(document.body).opacity;
-
-    // Remove in subsequent frame so normal interactive transitions resume
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        if (css.parentNode) {
-          document.head.removeChild(css);
-        }
-      });
-    });
-  };
-}
-
-function getSystemTheme(): ResolvedTheme {
-  if (typeof window === "undefined") return "light";
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
-
-function resolveTheme(theme: Theme): ResolvedTheme {
-  if (theme === "system") {
-    return getSystemTheme();
-  }
-  return theme;
-}
-
-function applyTheme(theme: Theme) {
-  if (typeof document === "undefined") return;
-
-  const resolved = resolveTheme(theme);
-  const root = document.documentElement;
-
-  const cleanup = disableTransitions();
-
-  if (resolved === "dark") {
-    root.classList.add("dark");
-    root.classList.remove("light");
-  } else {
-    root.classList.remove("dark");
-    root.classList.add("light");
-  }
-
-  root.style.colorScheme = resolved;
-
-  cleanup();
-}
-
-/* -------------------------------------------------------------------------- */
-/* Context & Provider                                                         */
-/* -------------------------------------------------------------------------- */
-
-const ThemeContext = React.createContext<ThemeContextValue | undefined>(undefined);
-
-function setTheme(theme: Theme) {
-  updateSettings({ theme });
-}
-
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const { theme } = useSettings();
-  const [resolvedTheme, setResolvedTheme] = React.useState(() => resolveTheme(theme));
-
-  const toggleTheme = React.useCallback(() => {
-    setTheme(theme === "light" ? "dark" : theme === "dark" ? "system" : "light");
-  }, [theme]);
-
-  React.useLayoutEffect(() => {
-    const syncTheme = () => {
-      applyTheme(theme);
-      setResolvedTheme(resolveTheme(theme));
-    };
-
-    syncTheme();
-    if (theme !== "system") return;
-
-    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-    mediaQuery.addEventListener("change", syncTheme);
-    return () => mediaQuery.removeEventListener("change", syncTheme);
-  }, [theme]);
-
-  const value = React.useMemo(
-    () => ({ theme, resolvedTheme, setTheme, toggleTheme }),
-    [theme, resolvedTheme, toggleTheme]
-  );
-
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
-}
-
-export function useTheme(): ThemeContextValue {
-  const context = React.useContext(ThemeContext);
-  if (!context) throw new Error("useTheme requires ThemeProvider");
-  return context;
-}
 
 /* -------------------------------------------------------------------------- */
 /* ThemeToggle UI Component                                                   */
@@ -182,7 +55,7 @@ export function ThemeToggle({
   const { theme, setTheme, toggleTheme } = useTheme();
   // Determine active icon for single-button / cycle displays
   const CurrentIcon =
-    theme === "light" ? Sun : theme === "dark" ? Moon : Monitor;
+    theme === "light" ? SunIcon : theme === "dark" ? MoonIcon : MonitorIcon;
 
   const nextThemeMap: Record<Theme, Theme> = {
     light: "dark",
@@ -213,7 +86,7 @@ export function ThemeToggle({
           className
         )}
       >
-        <CurrentIcon className={size === "xs" ? "size-3" : "size-3.5"} />
+        <AppIcon icon={CurrentIcon} size={size === "xs" ? "small" : "compact"} />
       </button>
     );
   }
@@ -270,7 +143,7 @@ export function ThemeToggle({
                 : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
             )}
           >
-            <Icon className={size === "default" ? "size-4" : "size-3.5"} />
+            <AppIcon icon={Icon} size={size === "default" ? "regular" : "compact"} />
             {showLabel && <span>{opt.label}</span>}
           </button>
         );

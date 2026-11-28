@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Add01Icon, Delete02Icon } from '@hugeicons/core-free-icons';
+import { AppIcon } from '@/components/ui/app-icon';
 import { Button } from '@/components/ui/button';
 import type { Frontmatter } from '@/lib/note-frontmatter';
 import type { NoteProperty, WorkspaceNode } from '@/lib/workspace-tree';
@@ -65,7 +66,7 @@ export function NoteProperties({ note, frontmatter, onChange, tagNames, onChange
               <span className="truncate" title={tag}>{tag}</span>
               <Button type="button" size="icon-xs" variant="ghost" aria-label={`Remove tag ${tag}`}
                 disabled={tagEditingBlocked} onClick={() => onChangeTags(tags.filter((value) => tagKey(value) !== tagKey(tag)))}>
-                <Trash2 aria-hidden="true" />
+                <AppIcon icon={Delete02Icon} />
               </Button>
             </li>
           ))}
@@ -78,7 +79,7 @@ export function NoteProperties({ note, frontmatter, onChange, tagNames, onChange
               {tagNames.filter((name) => !usedTags.has(tagKey(name))).map((name) => <option key={tagKey(name)} value={name} />)}
             </datalist>
             <Button type="submit" size="icon-xs" variant="ghost" aria-label="Add tag to note" disabled={!canAddTag}>
-              <Plus aria-hidden="true" />
+              <AppIcon icon={Add01Icon} />
             </Button>
           </form>
         )}
@@ -104,7 +105,7 @@ export function NoteProperties({ note, frontmatter, onChange, tagNames, onChange
             title={`Remove ${property.name}`}
             onClick={() => onChange(properties.filter((entry) => entry.name !== property.name))}
           >
-            <Trash2 />
+            <AppIcon icon={Delete02Icon} />
           </Button>
         </div>
       ))}
@@ -118,7 +119,7 @@ export function NoteProperties({ note, frontmatter, onChange, tagNames, onChange
           onChange={(event) => setPropertyName(event.target.value)}
         />
         <Button type="submit" variant="ghost" size="icon" title="Add property" aria-label="Add property" disabled={!trimmedName || duplicateName}>
-          <Plus />
+          <AppIcon icon={Add01Icon} />
         </Button>
       </form>
       {duplicateName && <p role="status" className="text-xs text-destructive">{tagProperty ? 'Use the tag field above.' : 'This property already exists.'}</p>}

@@ -1,14 +1,24 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Bold, Code, Highlighter, Italic, Link as LinkIcon, Sigma, Strikethrough,
-  Subscript, Superscript, Underline, type LucideIcon,
-} from 'lucide-react';
+  CodeIcon,
+  HighlighterIcon,
+  LinkIcon,
+  SummationIcon,
+  TextBoldIcon,
+  TextItalicIcon,
+  TextStrikethroughIcon,
+  TextSubscriptIcon,
+  TextSuperscriptIcon,
+  TextUnderlineIcon,
+} from '@hugeicons/core-free-icons';
+import type { IconSvgElement } from '@hugeicons/react';
+import { AppIcon } from '@/components/ui/app-icon';
 import { Extension } from '@tiptap/core';
 import { Plugin, TextSelection } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { Button } from '@/components/ui/button';
-import WarmTooltip, { WarmTooltipGroup } from '@/components/ui/warm-tooltip';
+import { AppTooltip, AppTooltipGroup } from '@/components/ui/app-tooltip';
 import { cn } from '@/lib/utils';
 import type { FormattingState, FormatToggle } from './toolbar/formatting-state';
 import type { MarkdownAction } from './toolbar/markdown-toolbar';
@@ -124,10 +134,10 @@ export function FloatingToolbar({ state, formats, onAction, onReturnFocus }: Flo
 
   const { href: target, invalid: invalidTarget } = parseSafeLinkInput(linkTarget);
 
-  function tool(label: string, Icon: LucideIcon, action: MarkdownAction, toggle?: FormatToggle) {
+  function tool(label: string, Icon: IconSvgElement, action: MarkdownAction, toggle?: FormatToggle) {
     const pressed = toggle ? Boolean(formats.toggles[toggle]) : false;
     return (
-      <WarmTooltip content={label} className="shrink-0">
+      <AppTooltip content={label} className="shrink-0">
         <Button
           type="button"
           variant="ghost"
@@ -141,9 +151,9 @@ export function FloatingToolbar({ state, formats, onAction, onReturnFocus }: Flo
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => onAction(action)}
         >
-          <Icon aria-hidden="true" className="size-3.5" />
+          <AppIcon icon={Icon} size="compact" />
         </Button>
-      </WarmTooltip>
+      </AppTooltip>
     );
   }
 
@@ -173,6 +183,7 @@ export function FloatingToolbar({ state, formats, onAction, onReturnFocus }: Flo
           onKeyDown={(event) => {
             if (event.key !== 'Escape') return;
             event.preventDefault();
+            event.stopPropagation();
             setLinkOpen(false);
             onReturnFocus();
           }}
@@ -201,18 +212,18 @@ export function FloatingToolbar({ state, formats, onAction, onReturnFocus }: Flo
           </Button>
         </form>
       ) : (
-        <WarmTooltipGroup>
-          {tool('Bold', Bold, { type: 'bold' }, 'bold')}
-          {tool('Italic', Italic, { type: 'italic' }, 'italic')}
-          {tool('Underline', Underline, { type: 'underline' }, 'underline')}
-          {tool('Strikethrough', Strikethrough, { type: 'strike' }, 'strike')}
-          {tool('Highlight', Highlighter, { type: 'highlight' }, 'highlight')}
-          {tool('Inline code', Code, { type: 'inlineCode' }, 'inlineCode')}
+        <AppTooltipGroup>
+          {tool('Bold', TextBoldIcon, { type: 'bold' }, 'bold')}
+          {tool('Italic', TextItalicIcon, { type: 'italic' }, 'italic')}
+          {tool('Underline', TextUnderlineIcon, { type: 'underline' }, 'underline')}
+          {tool('Strikethrough', TextStrikethroughIcon, { type: 'strike' }, 'strike')}
+          {tool('Highlight', HighlighterIcon, { type: 'highlight' }, 'highlight')}
+          {tool('Inline code', CodeIcon, { type: 'inlineCode' }, 'inlineCode')}
           <span aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 bg-border" />
-          {tool('Superscript', Superscript, { type: 'superscript' }, 'superscript')}
-          {tool('Subscript', Subscript, { type: 'subscript' }, 'subscript')}
-          {tool('Inline math', Sigma, { type: 'inlineMath' }, 'inlineMath')}
-          <WarmTooltip content="Link" className="shrink-0">
+          {tool('Superscript', TextSuperscriptIcon, { type: 'superscript' }, 'superscript')}
+          {tool('Subscript', TextSubscriptIcon, { type: 'subscript' }, 'subscript')}
+          {tool('Inline math', SummationIcon, { type: 'inlineMath' }, 'inlineMath')}
+          <AppTooltip content="Link" className="shrink-0">
             <Button
               type="button"
               variant="ghost"
@@ -225,10 +236,10 @@ export function FloatingToolbar({ state, formats, onAction, onReturnFocus }: Flo
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => setLinkOpen(true)}
             >
-              <LinkIcon aria-hidden="true" className="size-3.5" />
+              <AppIcon icon={LinkIcon} size="compact" />
             </Button>
-          </WarmTooltip>
-        </WarmTooltipGroup>
+          </AppTooltip>
+        </AppTooltipGroup>
       )}
     </div>,
     document.body,

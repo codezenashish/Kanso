@@ -29,7 +29,7 @@ type SourceEditorOptions = {
   host: RefObject<HTMLDivElement | null>;
   onChange: (value: string) => void;
   mapAttachmentPosition?: (changes: ChangeDesc) => void;
-  onSelection: (from: number, to: number) => void;
+  onSelection: (from: number, to: number, head: number) => void;
   publishWiki: (menu: WikiMenu | null) => void;
   publishWikiPreview: (trigger: WikiPreviewTrigger | null) => void;
 };
@@ -289,8 +289,8 @@ export function useSourceEditor(options: SourceEditorOptions) {
               latest.current.onChange(nextValue);
             }
             if (!label && (update.selectionSet || update.docChanged)) {
-              const { from, to } = update.state.selection.main;
-              latest.current.onSelection(from, to);
+              const { from, to, head } = update.state.selection.main;
+              latest.current.onSelection(from, to, head);
             }
             if (update.docChanged) {
               allowCompletedLinkMenu = true;
@@ -341,6 +341,7 @@ export function useSourceEditor(options: SourceEditorOptions) {
               if (label || event.isComposing) return false;
               if (menu && (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Enter')) refreshWiki(view);
               if (menu && event.key === 'Escape') {
+                event.stopPropagation();
                 dismissed = signature;
                 showMenu(view, null);
                 return true;

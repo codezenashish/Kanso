@@ -1,42 +1,47 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type PointerEvent, type Ref } from 'react';
-import { Archive, FilePlus2, FileText, FolderPlus, House, PanelLeftClose, Search, Star, Tag, Trash2, Upload } from 'lucide-react';
-import type { useWorkspace } from '@/hooks/use-workspace';
+
+import {
+  ArchiveIcon,
+  Delete02Icon,
+  FileAddIcon,
+  FileTextIcon,
+  FolderAddIcon,
+  HouseIcon,
+  SearchIcon,
+  StarIcon,
+  TagIcon,
+  UploadIcon,
+} from '@hugeicons/core-free-icons';
+import { AppIcon } from '@/components/ui/app-icon';
+import { useShallow } from 'zustand/react/shallow';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { availableTree, find, listWorkspaceNotes, listWorkspaceStatus } from '@/lib/workspace-tree';
-import { defaultSearchFilters, type SearchResult } from '@/lib/workspace-search';
-import { leftSidebarWidthRange, updateSettings, useSettings } from '@/lib/settings';
+import { defaultSearchFilters } from '@/lib/workspace-search';
+import { leftSidebarWidthRange, updateSettings, useSettingsStore } from '@/stores/settings-store';
+import { useUiStore, type SidebarSection } from '@/stores/ui-store';
+import { useWorkspaceStore } from '@/stores/workspace-store';
 import { cn } from '@/lib/utils';
 import { FileTree } from './file-tree';
 import { UseTemplateDialog } from './use-template-dialog';
 import { WorkspaceSearchResults } from './workspace-search-results';
 import { TagManager } from './tag-manager';
-import type { MarkdownTransferRequest } from '@/components/markdown-transfer/markdown-transfer-dialog';
 import { readMarkdownDrop } from '@/lib/markdown-transfer';
 
 type LeftSidebarProps = {
-  workspace: ReturnType<typeof useWorkspace>;
-  mobileOpen: boolean;
-  collapsed: boolean;
-  onCollapse: () => void;
   searchInputRef: Ref<HTMLInputElement>;
-  onMarkdownTransfer: (request: MarkdownTransferRequest) => void;
-  onOpenSearchResult: (result: SearchResult) => boolean;
   onCreatedFromTemplate?: () => void;
-  revealRequest: { id: string } | null;
 };
 
 const sections = [
-  ['home', 'Home', House],
-  ['notes', 'Notes', FileText],
-  ['starred', 'Starred', Star],
-  ['templates', 'Templates', FileText],
-  ['tags', 'Tags', Tag],
-  ['archive', 'Archive', Archive],
-  ['trash', 'Trash', Trash2],
+  ['home', 'Home', HouseIcon],
+  ['notes', 'Notes', FileTextIcon],
+  ['starred', 'Starred', StarIcon],
+  ['templates', 'Templates', FileTextIcon],
+  ['tags', 'Tags', TagIcon],
+  ['archive', 'Archive', ArchiveIcon],
+  ['trash', 'Trash', Delete02Icon],
 ] as const;
-
-type SidebarSection = (typeof sections)[number][0];
 
 const emptyMessages: Record<SidebarSection, string> = {
   home: 'Open a note to see it here.',
@@ -48,13 +53,51 @@ const emptyMessages: Record<SidebarSection, string> = {
   trash: 'Notes and folders moved to Trash appear here.',
 };
 
-export function LeftSidebar({ workspace, mobileOpen, collapsed, onCollapse, searchInputRef, onMarkdownTransfer, onOpenSearchResult, onCreatedFromTemplate, revealRequest }: LeftSidebarProps) {
-  const { leftSidebarWidth } = useSettings();
+export function LeftSidebar({ searchInputRef, onCreatedFromTemplate }: LeftSidebarProps) {
+  const leftSidebarWidth = useSettingsStore((state) => state.settings.leftSidebarWidth);
+  const {
+    mobileOpen,
+    revealRequest,
+    section,
+    hasDraft,
+    setSection,
+    cancelDraft,
+    beginDraft,
+    openTransfer,
+    openSearchResult,
+  } = useUiStore(
+    useShallow((state) => ({
+      mobileOpen: state.mobileOpen,
+      revealRequest: state.revealRequest,
+      section: state.explorerSection,
+      hasDraft: Boolean(state.draft),
+      setSection: state.setExplorerSection,
+      cancelDraft: state.cancelDraft,
+      beginDraft: state.beginDraft,
+      openTransfer: state.openTransfer,
+      openSearchResult: state.openSearchResult,
+    })),
+  );
+  const {
+    allNodes,
+    visibleTree,
+    activeId,
+    searchIndex,
+    setExpanded,
+  } = useWorkspaceStore(
+    useShallow((state) => ({
+      allNodes: state.tree,
+      visibleTree: state.visibleTree,
+      activeId: state.active,
+      searchIndex: state.searchIndex,
+      setExpanded: state.setExpanded,
+    })),
+  );
+
   const [dragWidth, setDragWidth] = useState<number | null>(null);
   const width = dragWidth ?? leftSidebarWidth;
   const { min, max } = leftSidebarWidthRange;
   const sidebarRef = useRef<HTMLElement>(null);
-  const [section, setSection] = useState<SidebarSection>('notes');
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState(defaultSearchFilters);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -63,7 +106,7 @@ export function LeftSidebar({ workspace, mobileOpen, collapsed, onCollapse, sear
   const resizeCleanup = useRef<(() => void) | null>(null);
 
   const revealNode = useEffectEvent((request: { id: string }) => {
-    const { folders, notes } = workspace.searchIndex;
+    const { folders, notes } = searchIndex;
     const folder = folders.get(request.id);
     const entry = folder ?? notes.get(request.id);
     if (!entry) return;
@@ -71,7 +114,7 @@ export function LeftSidebar({ workspace, mobileOpen, collapsed, onCollapse, sear
     setSection(entry.archived ? 'archive' : 'notes');
     const ancestors = entry.folders.filter((id) => folders.get(id)?.archived === entry.archived);
     const toExpand = folder ? [...ancestors, request.id] : ancestors;
-    workspace.setExpanded((ids) => {
+    setExpanded((ids) => {
       const missing = toExpand.filter((id) => !ids.includes(id));
       return missing.length ? [...ids, ...missing] : ids;
     });
@@ -130,17 +173,17 @@ export function LeftSidebar({ workspace, mobileOpen, collapsed, onCollapse, sear
     window.addEventListener('blur', cancel, { signal });
   }
 
-  const browsingNotes = section === 'notes' || Boolean(workspace.draft);
-  const searching = (Boolean(query.trim()) || filtersOpen) && !workspace.draft;
-  const notes = listWorkspaceNotes(workspace.tree);
+  const browsingNotes = section === 'notes' || hasDraft;
+  const searching = (Boolean(query.trim()) || filtersOpen) && !hasDraft;
+  const notes = listWorkspaceNotes(visibleTree);
   const sectionNodes = {
-    home: notes.filter((note) => note.lastOpenedAt || note.id === workspace.activeNode?.id).sort((first, second) => (second.lastOpenedAt ?? 0) - (first.lastOpenedAt ?? 0)),
-    notes: workspace.tree,
+    home: notes.filter((note) => note.lastOpenedAt || note.id === activeId).sort((first, second) => (second.lastOpenedAt ?? 0) - (first.lastOpenedAt ?? 0)),
+    notes: visibleTree,
     starred: notes.filter((note) => note.starred),
     templates: notes.filter((note) => note.template),
     tags: [],
-    archive: availableTree(listWorkspaceStatus(workspace.allNodes, 'archived'), true),
-    trash: listWorkspaceStatus(workspace.allNodes, 'trashed'),
+    archive: availableTree(listWorkspaceStatus(allNodes, 'archived'), true),
+    trash: listWorkspaceStatus(allNodes, 'trashed'),
   };
   const currentSection = browsingNotes ? 'notes' : section;
   const visibleNodes = sectionNodes[currentSection];
@@ -156,7 +199,7 @@ export function LeftSidebar({ workspace, mobileOpen, collapsed, onCollapse, sear
   function beginWorkspaceItem(kind: 'file' | 'folder') {
     setSection('notes');
     clearSearch();
-    workspace.begin(null, kind);
+    beginDraft(null, kind);
   }
 
   return (
@@ -166,7 +209,6 @@ export function LeftSidebar({ workspace, mobileOpen, collapsed, onCollapse, sear
       aria-label="Explorer"
       className={cn(
         'relative z-10 flex shrink-0 flex-col rounded-xl border border-sidebar-border bg-sidebar px-3 pt-4 pb-3 text-sidebar-foreground sm:max-w-[calc(100%_-_--spacing(70))]',
-        collapsed && 'sm:hidden',
         'max-sm:fixed max-sm:inset-y-1.5 max-sm:left-1.5 max-sm:w-[min(84vw,310px)]! max-sm:shadow-lg',
         mobileOpen ? 'max-sm:visible' : 'max-sm:invisible',
       )}
@@ -186,19 +228,17 @@ export function LeftSidebar({ workspace, mobileOpen, collapsed, onCollapse, sear
         const dropped = readMarkdownDrop(event.dataTransfer).catch(() => ({
           entries: [], issues: ['Some dropped items could not be read. Try the file or folder picker.'],
         }));
-        onMarkdownTransfer({ mode: 'import', destination, dropped });
+        openTransfer({ mode: 'import', destination, dropped });
       }}
     >
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="mb-2 flex h-8 shrink-0 items-center gap-2 px-1 text-sm font-medium">
         <span className="grid size-6 place-items-center rounded-md bg-sidebar-primary font-serif text-sidebar-primary-foreground italic">k</span>
         Kanso
-        <Button variant="ghost" size="icon-sm" className="ml-auto" title="Collapse sidebar" aria-label="Collapse sidebar" onClick={onCollapse}>
-          <PanelLeftClose />
-        </Button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto bg-sidebar bg-local">
         <label className="mb-2 flex h-8 items-center gap-2 rounded-md border border-input bg-background px-2 text-muted-foreground focus-within:border-sidebar-ring">
-          <Search aria-hidden="true" className="size-4 shrink-0" />
+          <AppIcon icon={SearchIcon} size="regular" />
           <input
             ref={searchInputRef}
             aria-label="Search notes"
@@ -217,7 +257,7 @@ export function LeftSidebar({ workspace, mobileOpen, collapsed, onCollapse, sear
           <kbd className="shrink-0 rounded-sm border border-sidebar-border px-1 text-xs">Ctrl K</kbd>
         </label>
         {!query.trim() && (
-          <Button type="button" size="xs" variant="ghost" className="mb-1" aria-expanded={filtersOpen} onClick={() => {
+          <Button type="button" size="xs" variant="ghost" className="mb-1 font-normal" aria-expanded={filtersOpen} onClick={() => {
             if (filtersOpen) clearSearch();
             else setFiltersOpen(true);
           }}>Search filters</Button>
@@ -228,14 +268,14 @@ export function LeftSidebar({ workspace, mobileOpen, collapsed, onCollapse, sear
               key={key}
               type="button"
               aria-current={!searching && currentSection === key ? 'page' : undefined}
-              className="flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-md px-2 text-left text-sm hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sidebar-ring aria-current:bg-sidebar-accent aria-current:font-medium aria-current:text-sidebar-accent-foreground"
+              className="flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-md px-2 text-left text-sm font-normal hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sidebar-ring aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground"
               onClick={() => {
-                workspace.cancelDraft();
+                cancelDraft();
                 clearSearch();
                 setSection(key);
               }}
             >
-              <Icon aria-hidden="true" className="size-4 shrink-0" />
+              <AppIcon icon={Icon} size="regular" />
               {label}
             </button>
           ))}
@@ -246,14 +286,14 @@ export function LeftSidebar({ workspace, mobileOpen, collapsed, onCollapse, sear
             {browsingNotes && !searching && (
               <div className="flex gap-0.5">
                 <Button variant="ghost" size="icon-xs" title="Import Markdown" aria-label="Import Markdown"
-                  onClick={() => onMarkdownTransfer({ mode: 'import', destination: null })}>
-                  <Upload aria-hidden="true" />
+                  onClick={() => openTransfer({ mode: 'import', destination: null })}>
+                  <AppIcon icon={UploadIcon} />
                 </Button>
                 <Button variant="ghost" size="icon-xs" title="New file" aria-label="New file" onClick={() => beginWorkspaceItem('file')}>
-                  <FilePlus2 />
+                  <AppIcon icon={FileAddIcon} />
                 </Button>
                 <Button variant="ghost" size="icon-xs" title="New folder" aria-label="New folder" onClick={() => beginWorkspaceItem('folder')}>
-                  <FolderPlus />
+                  <AppIcon icon={FolderAddIcon} />
                 </Button>
               </div>
             )}
@@ -261,20 +301,20 @@ export function LeftSidebar({ workspace, mobileOpen, collapsed, onCollapse, sear
           {searching ? (
             <WorkspaceSearchResults
               key={query.trim()}
-              index={workspace.searchIndex}
+              index={searchIndex}
               query={query}
               filters={filters}
               onChangeFilters={setFilters}
-              onOpen={onOpenSearchResult}
+              onOpen={openSearchResult}
             />
           ) : currentSection === 'tags' ? (
-            <TagManager workspace={workspace} />
+            <TagManager />
           ) : (
-            <FileTree key={currentSection} workspace={workspace} nodes={visibleNodes} onMarkdownTransfer={onMarkdownTransfer}
+            <FileTree key={currentSection} nodes={visibleNodes}
               browseFolders={browsingNotes || currentSection === 'archive'} archiveBrowsing={currentSection === 'archive'}
               onUseTemplate={(id, restoreFocusTarget) => setTemplateRequest({ id, restoreFocusTarget })} />
           )}
-          {!searching && currentSection !== 'tags' && !visibleNodes.length && !workspace.draft && (
+          {!searching && currentSection !== 'tags' && !visibleNodes.length && !hasDraft && (
             <p className="px-2 py-2 text-xs text-muted-foreground">{emptyMessages[currentSection]}</p>
           )}
         </section>
@@ -287,16 +327,14 @@ export function LeftSidebar({ workspace, mobileOpen, collapsed, onCollapse, sear
         <p className="mt-0.5 pl-3.5 text-xs text-muted-foreground">Private · on this device</p>
         <ThemeToggle className="mt-2" size="default" />
       </footer>
+      </div>
       <UseTemplateDialog
         template={templateRequest ? (() => {
-          const candidate = find(workspace.tree, templateRequest.id);
+          const candidate = find(visibleTree, templateRequest.id);
           return candidate?.template ? candidate : null;
         })() : null}
-        tree={workspace.allNodes}
-        flushWorkspace={workspace.flushWorkspace}
         restoreFocusTarget={templateRequest?.restoreFocusTarget ?? null}
         onClose={() => setTemplateRequest(null)}
-        onCreate={workspace.createFromTemplate}
         onCreated={() => onCreatedFromTemplate?.()}
       />
       <div

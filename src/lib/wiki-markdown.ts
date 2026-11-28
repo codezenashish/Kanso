@@ -9,7 +9,7 @@ export type WikiReference = {
   context: string;
 };
 
-const wikiPattern = /\[\[([^\[\]|\\\r\n]+?)(?:\\?\|([^\[\]|\r\n]*))?\]\]/g;
+const wikiPattern = /\[\[([^[\]|\\\r\n]+?)(?:\\?\|([^[\]|\r\n]*))?\]\]/g;
 const literalNodes = new Set(['yaml', 'toml', 'code', 'inlineCode', 'math', 'inlineMath', 'definition', 'html', 'link', 'linkReference', 'image', 'imageReference']);
 
 function literalRanges(source: string) {

@@ -90,6 +90,9 @@ fn valid_component(name: &str) -> bool {
                 | "COM6"
                 | "COM7"
                 | "COM8"
+                | "COM¹"
+                | "COM²"
+                | "COM³"
                 | "COM9"
                 | "LPT1"
                 | "LPT2"
@@ -99,6 +102,9 @@ fn valid_component(name: &str) -> bool {
                 | "LPT6"
                 | "LPT7"
                 | "LPT8"
+                | "LPT¹"
+                | "LPT²"
+                | "LPT³"
                 | "LPT9"
         )
 }
@@ -534,6 +540,16 @@ mod tests {
     const ID: &str = "abc00000-0000-4000-8000-000000000001";
     const MISSING: &str = "abc00000-0000-4000-8000-000000000002";
     const ASSET: &[u8] = b"portable attachment\n";
+
+    #[test]
+    fn export_components_reject_windows_device_names_on_every_platform() {
+        for name in ["COM¹.md", "com²", "LPT³.txt", "AUX.md", "notes."] {
+            assert!(!valid_component(name), "{name}");
+        }
+        for name in ["_COM¹.md", "LPT4 draft.md", "Résumé.md"] {
+            assert!(valid_component(name), "{name}");
+        }
+    }
 
     #[test]
     fn written_bundle_round_trips_nested_utf8_markdown_and_assets_without_overwriting() {

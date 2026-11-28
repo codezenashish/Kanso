@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Kanso
+Comment=Local-first Markdown workspace
+Exec=kanso
+Icon=kanso
+Terminal=false
+Categories=Utility;TextEditor;

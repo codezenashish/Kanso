@@ -1,10 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { isTauri } from '@tauri-apps/api/core';
-import { X } from 'lucide-react';
+import { Cancel01Icon } from '@hugeicons/core-free-icons';
+import { AppIcon } from '@/components/ui/app-icon';
+import { useShallow } from 'zustand/react/shallow';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
-import type { CreateFromTemplateOptions } from '@/hooks/use-workspace';
 import { resolveAttachment } from '@/lib/database/attachment-database';
 import {
   defaultTemplateNoteName,
@@ -13,6 +14,7 @@ import {
   resolveTemplateNotePlan,
 } from '@/lib/template-note';
 import type { WorkspaceNode } from '@/lib/workspace-tree';
+import { useWorkspaceStore } from '@/stores/workspace-store';
 
 const backdrop = 'fixed inset-0 z-30 bg-black/45';
 const popup = 'fixed top-1/2 left-1/2 z-30 -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-background text-foreground shadow-xl';
@@ -20,11 +22,8 @@ const fieldClass = 'min-h-9 w-full rounded-md border border-input bg-background 
 
 type UseTemplateDialogProps = {
   template: WorkspaceNode | null;
-  tree: WorkspaceNode[];
-  flushWorkspace: () => Promise<boolean>;
   restoreFocusTarget: HTMLElement | null;
   onClose: () => void;
-  onCreate: (templateId: string, options: CreateFromTemplateOptions) => WorkspaceNode | null;
   onCreated?: (note: WorkspaceNode) => void;
 };
 
@@ -55,13 +54,17 @@ function attachmentSummaryText(state: AttachmentCheckState) {
 
 function UseTemplateForm({
   template,
-  tree,
-  flushWorkspace,
   restoreFocusTarget,
   onClose,
-  onCreate,
   onCreated,
 }: Omit<UseTemplateDialogProps, 'template'> & { template: WorkspaceNode }) {
+  const { tree, flushWorkspace, createFromTemplate } = useWorkspaceStore(
+    useShallow((state) => ({
+      tree: state.tree,
+      flushWorkspace: state.flushWorkspace,
+      createFromTemplate: state.createFromTemplate,
+    })),
+  );
   const nameId = useId();
   const folderId = useId();
   const feedbackId = useId();
@@ -125,7 +128,7 @@ function UseTemplateForm({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!plan.valid) return;
-    const created = onCreate(template.id, { name, parentId: destinationFolderId });
+    const created = createFromTemplate(template.id, { name, parentId: destinationFolderId });
     if (!created) return;
     createdRef.current = true;
     onCreated?.(created);
@@ -155,7 +158,7 @@ function UseTemplateForm({
           </Dialog.Description>
         </div>
         <Dialog.Close render={<Button type="button" variant="ghost" size="icon-sm" aria-label="Close template dialog" title="Close" />}>
-          <X aria-hidden="true" />
+          <AppIcon icon={Cancel01Icon} />
         </Dialog.Close>
       </header>
       <form onSubmit={submit} className="space-y-4 px-5 py-4">
@@ -221,11 +224,8 @@ function UseTemplateForm({
 
 export function UseTemplateDialog({
   template,
-  tree,
-  flushWorkspace,
   restoreFocusTarget,
   onClose,
-  onCreate,
   onCreated,
 }: UseTemplateDialogProps) {
   return (
@@ -236,11 +236,8 @@ export function UseTemplateDialog({
           <UseTemplateForm
             key={template.id}
             template={template}
-            tree={tree}
-            flushWorkspace={flushWorkspace}
             restoreFocusTarget={restoreFocusTarget}
             onClose={onClose}
-            onCreate={onCreate}
             onCreated={onCreated}
           />
         )}

@@ -76,13 +76,13 @@ export function ambiguousWikiMatches(catalog: Catalog, target: string): WikiNote
 }
 
 export function wikiTarget(catalog: Catalog, note: WikiNote) {
-  if (!/[\[\]|\\/\r\n]/.test(note.name) && resolveWikiLink(catalog, note.name)?.id === note.id) return note.name;
+  if (!/[[\]|\\/\r\n]/.test(note.name) && resolveWikiLink(catalog, note.name)?.id === note.id) return note.name;
   for (const path of [wikiName(note.path), note.path]) {
-    if (!/[\[\]|\\\r\n]/.test(path) && resolveWikiLink(catalog, '/' + path)?.id === note.id) {
+    if (!/[[\]|\\\r\n]/.test(path) && resolveWikiLink(catalog, '/' + path)?.id === note.id) {
       return path.includes('/') ? path : '/' + path;
     }
   }
-  if (/[\[\]|\\\r\n]/.test(note.path) || !/^[A-Za-z0-9_-]+$/.test(note.id)) return null;
+  if (/[[\]|\\\r\n]/.test(note.path) || !/^[A-Za-z0-9_-]+$/.test(note.id)) return null;
   const qualified = `${note.path}#^${note.id}`;
   return resolveWikiLink(catalog, qualified)?.id === note.id ? qualified : null;
 }
@@ -93,7 +93,8 @@ export function wikiNoteLocation(catalog: Catalog, rawTarget: string) {
   const path = target.replace(/^\//, '');
   const slash = path.lastIndexOf('/');
   const name = path.slice(slash + 1);
-  if (!name || name.trim() !== name || /[\u0000-\u001f\u007f\[\]|\\]/.test(name) || name.length > 180 || name === '.' || name === '..') return null;
+  // oxlint-disable-next-line no-control-regex -- Reject control characters in user-supplied names.
+  if (!name || name.trim() !== name || /[\u0000-\u001f\u007f[\]|\\]/.test(name) || name.length > 180 || name === '.' || name === '..') return null;
   if (!wikiName(name).trim()) return null;
   const parent = slash < 0 ? null : catalog.folders.get(key(path.slice(0, slash)));
   if (slash >= 0 && !parent) return null;

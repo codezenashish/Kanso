@@ -1,14 +1,15 @@
-import { useState } from 'react';
-import { Hash } from 'lucide-react';
+import { HashIcon } from '@hugeicons/core-free-icons';
+import { AppIcon } from '@/components/ui/app-icon';
 import type { NoteHeading } from '@/lib/note-markdown';
 import { cn } from '@/lib/utils';
 
 type NoteOutlineProps = {
   headings: NoteHeading[];
+  activeOffset?: number;
   onNavigate: (offset: number) => void;
 };
 
-type HeadingListProps = NoteOutlineProps & { selectedOffset: number; nested?: boolean };
+type HeadingListProps = NoteOutlineProps & { selectedOffset?: number; nested?: boolean };
 
 function HeadingList({ headings, selectedOffset, nested, onNavigate }: HeadingListProps) {
   return (
@@ -21,7 +22,7 @@ function HeadingList({ headings, selectedOffset, nested, onNavigate }: HeadingLi
             className="flex min-h-7 w-full cursor-pointer items-center gap-1.5 rounded-sm border-s-2 border-transparent px-1.5 py-1 text-start text-sm hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sidebar-ring aria-current:border-sidebar-primary aria-current:bg-sidebar-accent aria-current:text-sidebar-accent-foreground"
             onClick={() => onNavigate(heading.offset)}
           >
-            <Hash aria-hidden="true" className="size-3 shrink-0 text-muted-foreground" />
+            <AppIcon icon={HashIcon} size="small" className="text-muted-foreground" />
             <span className="min-w-0 wrap-anywhere">{heading.title || 'Untitled heading'}</span>
           </button>
           {heading.children.length > 0 && (
@@ -33,18 +34,26 @@ function HeadingList({ headings, selectedOffset, nested, onNavigate }: HeadingLi
   );
 }
 
-export function NoteOutline({ headings, onNavigate }: NoteOutlineProps) {
-  const [selectedOffset, setSelectedOffset] = useState<number>();
+export function NoteOutline({ headings, activeOffset, onNavigate }: NoteOutlineProps) {
   if (!headings.length) return <p className="text-sm text-muted-foreground">No headings in this note.</p>;
+
+  const flatHeadings: NoteHeading[] = [];
+  const collect = (items: NoteHeading[]) => items.forEach((heading) => {
+    flatHeadings.push(heading);
+    collect(heading.children);
+  });
+  collect(headings);
+  const precedingHeadings = activeOffset === undefined
+    ? []
+    : flatHeadings.filter(({ offset }) => offset <= activeOffset);
+  const activeHeading = activeOffset === undefined ? headings[0] : precedingHeadings[precedingHeadings.length - 1];
 
   return (
     <HeadingList
       headings={headings}
-      selectedOffset={selectedOffset ?? headings[0].offset}
-      onNavigate={(offset) => {
-        setSelectedOffset(offset);
-        onNavigate(offset);
-      }}
+      selectedOffset={activeHeading?.offset}
+      activeOffset={activeOffset}
+      onNavigate={onNavigate}
     />
   );
 }
