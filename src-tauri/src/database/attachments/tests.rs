@@ -335,11 +335,11 @@ fn failed_publication_and_commit_leave_no_broken_references() {
             AttachmentError::DatabaseUnavailable
         );
         assert!(managed.is_file());
-        for table in ["attachments", "note_attachments"] {
-            let count: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM {table}"))
-                .fetch_one(&pool)
-                .await
-                .unwrap();
+        for query in [
+            "SELECT COUNT(*) FROM attachments",
+            "SELECT COUNT(*) FROM note_attachments",
+        ] {
+            let count: i64 = sqlx::query_scalar(query).fetch_one(&pool).await.unwrap();
             assert_eq!(count, 0);
         }
         sqlx::query("DROP TRIGGER fail_attachment_commit")

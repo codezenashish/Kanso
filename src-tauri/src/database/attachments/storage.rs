@@ -219,12 +219,15 @@ pub(super) fn managed_root(directory: &Path, create: bool) -> Result<PathBuf, At
         .map_err(|_| AttachmentError::StorageUnavailable)?;
     let root = base.join("attachments");
     if create {
-        let mut builder = DirBuilder::new();
         #[cfg(unix)]
-        {
+        let builder = {
             use std::os::unix::fs::DirBuilderExt;
+            let mut builder = DirBuilder::new();
             builder.mode(0o700);
-        }
+            builder
+        };
+        #[cfg(not(unix))]
+        let builder = DirBuilder::new();
         if let Err(error) = builder.create(&root)
             && error.kind() != io::ErrorKind::AlreadyExists
         {

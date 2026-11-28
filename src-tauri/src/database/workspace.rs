@@ -16,10 +16,13 @@ pub(super) async fn load_before_tab_pins(
             "SELECT note_id, active, 0 AS pinned FROM",
         )
         .replace("AND managed = 1 ORDER BY name", "AND 0 ORDER BY name");
-    load_with_query(pool, &query).await
+    load_with_query(pool, sqlx::AssertSqlSafe(query)).await
 }
 
-async fn load_with_query(pool: &SqlitePool, query: &str) -> Result<Option<Value>, DatabaseError> {
+async fn load_with_query(
+    pool: &SqlitePool,
+    query: impl sqlx::SqlSafeStr,
+) -> Result<Option<Value>, DatabaseError> {
     let snapshot: Option<String> = sqlx::query_scalar(query)
         .bind(WORKSPACE_ID)
         .fetch_optional(pool)
