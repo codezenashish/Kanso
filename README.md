@@ -30,6 +30,10 @@ kanso
 
 Use an existing compatible Rust toolchain if you have one. Building from source requires network access to download dependencies.
 
+### Debian package and AppImage (x86-64)
+
+Download a `.deb` or `.AppImage` from [GitHub Releases](https://github.com/codezenashish/Kanso/releases). Install the Debian package with `sudo apt install ./<download>.deb`. For the AppImage, make the download executable and run it. See the [release guide](RELEASE.md) for the supported build baseline and FUSE fallback.
+
 ### Windows (x86-64)
 
 The installer workflow targets Windows x64. Windows installation and runtime compatibility are pending verification. When a verified release is published, download one installer from [GitHub Releases](https://github.com/codezenashish/Kanso/releases). In PowerShell, run one of the following with the downloaded filename.
@@ -64,4 +68,4 @@ To build Windows installers, run **pnpm tauri build --bundles nsis,msi -- --lock
 
 Kanso keeps **kanso.db** and managed attachments under the OS local app-data directory for **com.ashish.kanso**. Settings live in the desktop webview’s local storage. Use **Settings → Files & Attachments** to back up notes, attachments, and version history, or export Markdown for readable copies. Recovery JSON from the workspace header contains notes and metadata.
 
-See the [release verification process](docs/RELEASING.md), [contribution guide](CONTRIBUTING.md), [security policy](SECURITY.md), and [MIT license](LICENSE).
+See the [release verification process](RELEASE.md), [contribution guide](CONTRIBUTING.md), [security policy](SECURITY.md), and [MIT license](LICENSE).
