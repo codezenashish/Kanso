@@ -34,7 +34,6 @@ function hasVisibleOverlay(): boolean {
 }
 
 export default function App() {
-  const rightSidebarToggleRef = useRef<HTMLButtonElement>(null);
   const editorWorkspaceRef = useRef<EditorWorkspaceHandle>(null);
   const workspaceSearchInput = useRef<HTMLInputElement>(null);
   const paletteReturnFocus = useRef<HTMLElement>(null);
@@ -331,7 +330,7 @@ export default function App() {
     <div inert={loading}
       onDragOver={(event) => { if (event.dataTransfer.types.includes('Files')) event.preventDefault(); }}
       onDrop={(event) => { if (event.dataTransfer.files.length) event.preventDefault(); }}
-      className={`relative flex h-dvh w-full min-w-0 gap-1.5 overflow-hidden bg-background p-1.5 font-sans text-foreground sm:gap-1 sm:p-1 ${focusMode ? 'gap-0 p-0 sm:gap-0 sm:p-0' : ''}`}>
+      className={`relative flex min-h-0 w-full min-w-0 flex-1 gap-1.5 overflow-hidden bg-background p-1.5 text-foreground sm:gap-1 sm:p-1 ${focusMode ? 'gap-0 p-0 sm:gap-0 sm:p-0' : ''}`}>
       <LeftSidebar
         searchInputRef={workspaceSearchInput}
         onCreatedFromTemplate={() => {
@@ -339,58 +338,54 @@ export default function App() {
           requestAnimationFrame(() => editorWorkspaceRef.current?.focus());
         }}
       />
-      <main className="isolate flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background">
-        <EditorHeader
-          rightSidebarToggleRef={rightSidebarToggleRef}
-          onRememberSelection={() => editorWorkspaceRef.current?.rememberSelection()}
-        />
-        {(hasSaveIssue || recoverySnapshot !== null) && (
-          <div className="shrink-0 border-b border-border bg-sidebar px-3 py-2 text-sm text-sidebar-foreground">
-            <p role="status">
-              {saveStatus === 'failed' && 'Changes could not be saved. Keep Kanso open and retry or download a copy.'}
-              {saveStatus === 'conflict' && 'The saved workspace changed elsewhere. Download the notes JSON before reopening Kanso. It contains note text and metadata.'}
-              {saveStatus === 'unavailable' && 'Workspace storage is unavailable. Retry opening the workspace.'}
-              {!hasSaveIssue && recoverySnapshot !== null
-                && 'Legacy workspace data remains available to download.'}
-            </p>
-            <div className="mt-1 flex flex-wrap gap-1">
-              {saveStatus === 'failed' && <Button size="xs" onClick={saveWorkspace}>Retry save</Button>}
-              {saveStatus === 'unavailable' && <Button size="xs" onClick={saveWorkspace}>Retry opening workspace</Button>}
-              {(saveStatus === 'failed' || saveStatus === 'conflict') && (
-                <Button size="xs" variant="outline" onClick={() => downloadWorkspaceCopy()}>Download notes JSON</Button>
-              )}
-              {recoverySnapshot !== null && (
-                <Button size="xs" variant="outline" onClick={() => downloadWorkspaceCopy(true)}>Download original data</Button>
-              )}
+      <div className="@container/details relative flex min-w-0 flex-1 gap-1.5 sm:gap-1">
+        <main className="isolate flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background">
+          <EditorHeader
+            onRememberSelection={() => editorWorkspaceRef.current?.rememberSelection()}
+          />
+          {(hasSaveIssue || recoverySnapshot !== null) && (
+            <div className="shrink-0 border-b border-border bg-sidebar px-3 py-2 text-sm text-sidebar-foreground">
+              <p role="status">
+                {saveStatus === 'failed' && 'Changes could not be saved. Keep Kanso open and retry or download a copy.'}
+                {saveStatus === 'conflict' && 'The saved workspace changed elsewhere. Download the notes JSON before reopening Kanso. It contains note text and metadata.'}
+                {saveStatus === 'unavailable' && 'Workspace storage is unavailable. Retry opening the workspace.'}
+                {!hasSaveIssue && recoverySnapshot !== null
+                  && 'Legacy workspace data remains available to download.'}
+              </p>
+              <div className="mt-1 flex flex-wrap gap-1">
+                {saveStatus === 'failed' && <Button size="xs" onClick={saveWorkspace}>Retry save</Button>}
+                {saveStatus === 'unavailable' && <Button size="xs" onClick={saveWorkspace}>Retry opening workspace</Button>}
+                {(saveStatus === 'failed' || saveStatus === 'conflict') && (
+                  <Button size="xs" variant="outline" onClick={() => downloadWorkspaceCopy()}>Download notes JSON</Button>
+                )}
+                {recoverySnapshot !== null && (
+                  <Button size="xs" variant="outline" onClick={() => downloadWorkspaceCopy(true)}>Download original data</Button>
+                )}
+              </div>
             </div>
-          </div>
-        )}
-        {focusMode && <div className="flex h-10 shrink-0 items-center justify-between border-b border-border bg-sidebar px-3 text-sm text-sidebar-foreground"><span role="status">Focus mode{saveStatus === 'saving' ? ' · Saving…' : saveStatus === 'saved' ? ' · Saved' : saveStatus === 'unsaved' ? ' · Unsaved changes' : ' · Save issue'}</span><div className="flex items-center gap-2">{(saveStatus === 'failed' || saveStatus === 'conflict') && <Button variant="outline" size="sm" onClick={saveWorkspace}>Retry save</Button>}<Button variant="outline" size="sm" aria-label="Exit focus mode" onClick={() => { setFocusMode(false); requestAnimationFrame(() => editorWorkspaceRef.current?.focus()); }}>Exit focus mode <span className="ml-2 text-xs text-muted-foreground">Esc</span></Button></div></div>}
-        {(hasSaveIssue || recoverySnapshot !== null) && (focusMode && <div className="shrink-0 border-b border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-foreground" role="status">{saveStatus === 'failed' ? 'Changes could not be saved. Retry from the command palette after leaving focus mode.' : saveStatus === 'conflict' ? 'Workspace save conflict. Your current text remains open.' : saveStatus === 'unavailable' ? 'Workspace storage is unavailable.' : 'Legacy workspace data is available to download.'}</div>)}
-        <div className="@container/details relative flex min-h-0 flex-1 overflow-hidden">
-          <div className="flex min-w-0 flex-1 overflow-hidden" onBlur={(event) => {
+          )}
+          {focusMode && <div className="flex h-10 shrink-0 items-center justify-between border-b border-border bg-sidebar px-3 text-sm text-sidebar-foreground"><span role="status">Focus mode{saveStatus === 'saving' ? ' · Saving…' : saveStatus === 'saved' ? ' · Saved' : saveStatus === 'unsaved' ? ' · Unsaved changes' : ' · Save issue'}</span><div className="flex items-center gap-2">{(saveStatus === 'failed' || saveStatus === 'conflict') && <Button variant="outline" size="sm" onClick={saveWorkspace}>Retry save</Button>}<Button variant="outline" size="sm" aria-label="Exit focus mode" onClick={() => { setFocusMode(false); requestAnimationFrame(() => editorWorkspaceRef.current?.focus()); }}>Exit focus mode <span className="ml-2 text-xs text-muted-foreground">Esc</span></Button></div></div>}
+          {(hasSaveIssue || recoverySnapshot !== null) && (focusMode && <div className="shrink-0 border-b border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-foreground" role="status">{saveStatus === 'failed' ? 'Changes could not be saved. Retry from the command palette after leaving focus mode.' : saveStatus === 'conflict' ? 'Workspace save conflict. Your current text remains open.' : saveStatus === 'unavailable' ? 'Workspace storage is unavailable.' : 'Legacy workspace data is available to download.'}</div>)}
+          <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden" onBlur={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget)) saveOnEditorFocusChange();
           }}>
             <EditorWorkspace ref={editorWorkspaceRef} onCursorOffset={(offset) => {
               if (activeId) setActiveHeading(activeId, offset);
             }} />
           </div>
-          <RightSidebar
-            onCollapse={() => {
-              setRightSidebarOpen(false);
-              rightSidebarToggleRef.current?.focus();
-            }}
-            onNavigateHeading={(offset) => editorWorkspaceRef.current?.navigateToOffset(offset)}
-          />
-        </div>
-      </main>
+        </main>
+        <RightSidebar
+          onCollapse={() => setRightSidebarOpen(false)}
+          onNavigateHeading={(offset) => editorWorkspaceRef.current?.navigateToOffset(offset)}
+        />
+      </div>
       <CommandPalette returnFocus={paletteReturnFocus} commands={commands} onOpenNote={openPaletteNote} />
       {transfer && <MarkdownTransferDialog request={transfer} returnFocus={transferReturnFocus} />}
       {mobileOpen && (
         <button
           type="button"
           aria-label="Close explorer"
-          className="fixed inset-0 z-5 bg-foreground/40 sm:hidden dark:bg-background/70"
+          className="fixed inset-x-0 top-[var(--window-titlebar-height,0px)] bottom-0 z-5 bg-foreground/40 sm:hidden dark:bg-background/70"
           onClick={() => setMobileOpen(false)}
         />
       )}

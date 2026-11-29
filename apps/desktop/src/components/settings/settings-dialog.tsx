@@ -242,7 +242,7 @@ function SettingsContent({ onChangeEditorView, onResetPreferences, attachmentBus
         </Dialog.Close>
       </header>
       <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
-        <nav aria-label="Settings sections" className="flex shrink-0 gap-1 overflow-x-auto border-b border-border bg-sidebar p-2.5 text-sidebar-foreground sm:w-46 sm:flex-col sm:overflow-y-auto sm:border-e sm:border-b-0">
+        <nav aria-label="Settings sections" className="flex shrink-0 gap-1 overflow-x-auto border-b border-border bg-sidebar p-2.5 text-sidebar-foreground sm:w-50 sm:flex-col sm:overflow-y-auto sm:border-e sm:border-b-0">
           {sections.map(({ title, icon: Icon }) => (
             <Button key={title} disabled={attachmentBusy} variant="ghost" className="justify-start text-start aria-current:bg-sidebar-accent aria-current:text-sidebar-accent-foreground"
               aria-current={!searching && title === currentSection ? 'true' : undefined}

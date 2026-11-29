@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { MoreVerticalIcon } from '@hugeicons/core-free-icons';
+import { AppIcon } from '@/components/ui/app-icon';
 import { clampSidebarWidth, sidebarMaxWidth, sidebarMinWidth } from './sidebar-preferences';
 
 export function useSidebarWidth(sidebar: RefObject<HTMLElement | null>, preferredWidth: number) {
@@ -38,7 +40,7 @@ export function SidebarResize({ width, min, max, onResize }: {
       aria-valuemin={min}
       aria-valuemax={max}
       aria-valuenow={width}
-      className="group absolute inset-y-0 start-0 z-10 w-2 touch-none cursor-col-resize select-none outline-none"
+      className="group/resize absolute inset-y-0 -start-2 z-10 w-2 touch-none cursor-col-resize text-muted-foreground select-none hover:text-sidebar-foreground focus-visible:outline-none sm:-start-[7px]"
       onPointerDown={(event) => {
         if (event.button !== 0 || !event.isPrimary) return;
         event.preventDefault();
@@ -73,7 +75,10 @@ export function SidebarResize({ width, min, max, onResize }: {
         onResize(clampSidebarWidth(next, min, max));
       }}
     >
-      <span aria-hidden="true" className="absolute inset-y-0 start-0 w-px group-hover:bg-sidebar-primary/60 group-focus-visible:w-0.5 group-focus-visible:bg-sidebar-ring" />
+      <AppIcon
+        icon={MoreVerticalIcon}
+        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-sm group-focus-visible/resize:outline-1 group-focus-visible/resize:outline-sidebar-ring"
+      />
     </div>
   );
 }

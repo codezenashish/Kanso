@@ -62,8 +62,10 @@ export function FileTab({
         data-dirty={dirty || undefined}
         data-tab-drop={dropSide}
         className={cn(
-          'group/tab relative flex h-9 w-40 max-w-full shrink-0 items-center gap-1 rounded-full border px-1.5 text-sm',
-          active ? 'border-border bg-background text-foreground' : 'border-transparent text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+          'group/tab relative flex h-9 w-40 max-w-full shrink-0 items-center gap-1 rounded-md border px-1.5 text-sm',
+          active
+            ? 'border-muted-foreground/40 bg-background font-medium text-foreground'
+            : 'border-transparent text-muted-foreground hover:bg-sidebar-accent/65',
         )}
         onDragStart={onDragStart}
         onDragEnd={onDragEnd}
@@ -85,7 +87,7 @@ export function FileTab({
             ref={selectButton}
             type="button"
             data-file-tab={id}
-            className={cn('flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-full px-1 text-start', focusClass)}
+            className={cn('flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-md px-1 text-start', focusClass)}
             aria-current={active}
             onClick={() => actions.select(id)}
             onKeyDown={openTabMenu}
@@ -97,7 +99,7 @@ export function FileTab({
         </AppTooltip>
         <button
           type="button"
-          className={cn('grid size-6 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-sidebar-border', focusClass)}
+          className={cn('grid size-6 shrink-0 cursor-pointer place-items-center rounded-md hover:bg-sidebar-border', focusClass)}
           aria-label={`Close ${name}`}
           title={`Close ${name}`}
           onClick={() => actions.close(id)}

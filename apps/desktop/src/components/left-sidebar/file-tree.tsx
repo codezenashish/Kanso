@@ -282,7 +282,7 @@ export function FileTree({ nodes, browseFolders, archiveBrowsing = false, onUseT
                 <>
                   {!archiveBrowsing && (
                     <button className={menuItemClass} onClick={() => openTransfer({ mode: 'import', destination: menu.node.id })}>
-                      <AppIcon icon={UploadIcon} size="regular" /> Import Markdown here
+                      <AppIcon icon={UploadIcon} size="regular" /> Import Markdown
                     </button>
                   )}
                   <button className={menuItemClass} onClick={() => beginDraft(menu.node.id, 'file')}>

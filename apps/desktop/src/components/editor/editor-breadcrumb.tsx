@@ -22,10 +22,10 @@ export function EditorBreadcrumb({ location, onReveal }: { location: EditorLocat
   const revealFromMenu = useRef(false);
 
   return (
-    <nav aria-label="Note location" className="@container hidden w-[min(30%,15rem)] shrink-0 @min-[36rem]/editor-header:block">
+    <nav aria-label="Note location" className="hidden w-max max-w-[min(30%,15rem)] shrink-0 @min-[36rem]/editor-header:block">
       <ol className="flex h-8 min-w-0 items-center gap-0.5 overflow-hidden text-xs">
         {folders.length > 0 && (
-          <li className={cn('flex shrink-0 items-center', folders.length <= 2 && '@min-[14rem]:hidden')}>
+          <li className={cn('flex shrink-0 items-center', folders.length <= 2 && '@min-[47rem]/editor-header:hidden')}>
             <Menu.Root onOpenChange={(open) => { if (open) revealFromMenu.current = false; }}>
               <Menu.Trigger
                 className={cn(crumbClass, 'grid size-6 place-items-center text-muted-foreground')}
@@ -54,7 +54,7 @@ export function EditorBreadcrumb({ location, onReveal }: { location: EditorLocat
           </li>
         )}
         {lastFolders.map(({ id, name, path }) => (
-          <li key={id} className="hidden min-w-0 max-w-24 items-center @min-[14rem]:flex">
+          <li key={id} className="hidden min-w-0 max-w-24 items-center @min-[47rem]/editor-header:flex">
             <button type="button" className={cn(crumbClass, 'h-6 truncate text-muted-foreground')}
               title={path} aria-label={`Reveal folder ${path}`} onClick={() => onReveal(id)}>
               {name}
@@ -62,7 +62,7 @@ export function EditorBreadcrumb({ location, onReveal }: { location: EditorLocat
             <AppIcon icon={ArrowRight01Icon} size="small" className={separatorClass} />
           </li>
         ))}
-        <li className="min-w-0 flex-1">
+        <li className="min-w-0">
           <button type="button" aria-current="page" title={fullPath}
             aria-label={`Reveal ${archived ? 'archived note' : 'note'} ${fullPath}`}
             className={cn(crumbClass, 'flex h-6 max-w-full items-center gap-1 font-medium')}
