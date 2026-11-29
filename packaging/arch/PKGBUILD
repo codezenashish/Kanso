@@ -12,16 +12,19 @@ options=('!strip' '!debug' '!buildflags' '!lto')
 # This recipe builds the checkout two directories above it.
 build() {
     cd "$startdir/../.."
-    test "$(node -p 'require("./package.json").version')" = "$pkgver"
+    test "$(node -p 'require("./apps/desktop/package.json").version')" = "$pkgver"
     pnpm install --frozen-lockfile
+    if [[ -n ${CARGO_TARGET_DIR:-} ]]; then
+        export CARGO_TARGET_DIR="$(realpath -m "$CARGO_TARGET_DIR")"
+    fi
     pnpm tauri build --ci --no-bundle -- --locked
 }
 
 package() {
     cd "$startdir/../.."
-    install -Dm755 "${CARGO_TARGET_DIR:-src-tauri/target}/release/kanso" "$pkgdir/usr/bin/kanso"
+    install -Dm755 "${CARGO_TARGET_DIR:-apps/desktop/src-tauri/target}/release/kanso" "$pkgdir/usr/bin/kanso"
     install -Dm644 packaging/arch/kanso.desktop "$pkgdir/usr/share/applications/kanso.desktop"
-    install -Dm644 src-tauri/icons/128x128.png "$pkgdir/usr/share/icons/hicolor/128x128/apps/kanso.png"
+    install -Dm644 apps/desktop/src-tauri/icons/128x128.png "$pkgdir/usr/share/icons/hicolor/128x128/apps/kanso.png"
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/kanso/LICENSE"
-    install -Dm644 dist/THIRD-PARTY-LICENSES.md "$pkgdir/usr/share/licenses/kanso/THIRD-PARTY-LICENSES.md"
+    install -Dm644 apps/desktop/dist/THIRD-PARTY-LICENSES.md "$pkgdir/usr/share/licenses/kanso/THIRD-PARTY-LICENSES.md"
 }

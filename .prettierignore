@@ -3,4 +3,4 @@ dist/
 target/
 coverage/
 .pnpm-store/
-src-tauri/target/
+.turbo/

@@ -49,20 +49,32 @@ Windows uses Microsoft Edge WebView2. If it is missing, the installer may need i
 
 Use Node.js 24 or 26, pnpm 12.23.0, Rust 1.94 or newer, and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your host.
 
+Run these commands from the repository root. The desktop package lives in `apps/desktop` with its own Vite and TypeScript configuration and Tauri crate. The root pnpm workspace owns the lockfile, and Turborepo runs frontend tasks. Root `pnpm tauri` forwards directly to the desktop package.
+
+Use `pnpm --filter @kanso/desktop dev` for the desktop frontend and `pnpm tauri dev` for the native desktop app. Both use the same Vite port, so stop one before starting the other. Root `pnpm dev` starts both the desktop frontend and the mobile Metro server.
+
+The workspace packages are available through `@kanso/*` imports. `core` owns note and workspace logic, `editor` owns Markdown conversion and text operations, and `database` owns workspace serialization and legacy data parsing. `types`, `utils`, and `config` provide shared data contracts, utilities, and configuration. The desktop app owns the Tauri storage adapters, SQLite backend, and UI.
+
 ~~~bash
 pnpm install --frozen-lockfile
 pnpm tauri dev
 pnpm typecheck
 pnpm lint
 pnpm test
-cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
-cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings
-cargo test --manifest-path src-tauri/Cargo.toml --locked --all-targets
-pnpm build
+cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --all -- --check
+cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --all-targets -- -D warnings
+cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --all-targets
+pnpm --filter @kanso/desktop build
 pnpm tauri build --no-bundle -- --locked
 ~~~
 
-To build Windows installers, run **pnpm tauri build --bundles nsis,msi -- --locked** on Windows. Tauri writes installers under **src-tauri/target/release/bundle/**. The Vite preview serves the frontend for inspection. SQLite and file dialogs require a native desktop process.
+To build Windows installers, run **pnpm tauri build --bundles nsis,msi -- --locked** on Windows. Tauri writes installers under **apps/desktop/src-tauri/target/release/bundle/**. The Vite preview serves the frontend for inspection. SQLite and file dialogs require a native desktop process.
+
+### Mobile
+
+After installing workspace dependencies, run `pnpm --filter @kanso/mobile dev` to start Expo. Run `pnpm --filter @kanso/mobile build` to export Android and iOS bundles. For a local native build, use `pnpm --filter @kanso/mobile android` with the Android SDK or `pnpm --filter @kanso/mobile ios` on macOS with Xcode. Expo generates the native projects from [the mobile app config](apps/mobile/app.json).
+
+Mobile routes live in `apps/mobile/src/app`, with screens and feature code under `apps/mobile/src/features`. The app links the shared workspace packages through pnpm. Expo SQLite and FileSystem are available for future mobile persistence, and React Native WebView is the host for the future TipTap editor.
 
 ## Data and backups
 

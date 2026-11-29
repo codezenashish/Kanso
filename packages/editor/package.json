@@ -1,0 +1,28 @@
+{
+  "name": "@kanso/editor",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./attachment-markdown": "./src/attachment-markdown.ts",
+    "./markdown-serializer": "./src/markdown-serializer.ts",
+    "./safe-href": "./src/safe-href.ts",
+    "./search-matches": "./src/search-matches.ts",
+    "./source-newlines": "./src/source-newlines.ts",
+    "./visual-markdown": "./src/visual-markdown.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --deny correctness src"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "@kanso/config": "workspace:*",
+    "oxlint": "1.95.0"
+  },
+  "dependencies": {
+    "@codemirror/state": "^6.7.6",
+    "@kanso/core": "workspace:*",
+    "@kanso/types": "workspace:*",
+    "@tiptap/pm": "3.35.0"
+  }
+}

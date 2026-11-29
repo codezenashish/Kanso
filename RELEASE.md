@@ -13,9 +13,9 @@ pnpm install --frozen-lockfile
 pnpm typecheck
 pnpm lint
 pnpm test
-cargo fmt --manifest-path src-tauri/Cargo.toml --all -- --check
-cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings
-cargo test --manifest-path src-tauri/Cargo.toml --locked --all-targets
+cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --all -- --check
+cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --all-targets -- -D warnings
+cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --all-targets
 ```
 
 ### Linux x86-64
@@ -30,12 +30,12 @@ sudo apt-get install -y build-essential libwebkit2gtk-4.1-dev \
 APPIMAGE_EXTRACT_AND_RUN=1 pnpm tauri build --ci --bundles deb,appimage -- --locked
 ```
 
-The output directories are `src-tauri/target/release/bundle/deb/` and `src-tauri/target/release/bundle/appimage/`. Use a fresh Ubuntu VM for installer verification. The smoke command installs and removes the Debian package, then runs the AppImage against the same temporary SQLite profile.
+The output directories are `apps/desktop/src-tauri/target/release/bundle/deb/` and `apps/desktop/src-tauri/target/release/bundle/appimage/`. Use a fresh Ubuntu VM for installer verification. The smoke command installs and removes the Debian package, then runs the AppImage against the same temporary SQLite profile.
 
 ```sh
 dbus-run-session -- xvfb-run -a bash .github/scripts/smoke-linux.sh --installer \
-  "$PWD"/src-tauri/target/release/bundle/deb/*.deb \
-  "$PWD"/src-tauri/target/release/bundle/appimage/*.AppImage
+  "$PWD"/apps/desktop/src-tauri/target/release/bundle/deb/*.deb \
+  "$PWD"/apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage
 ```
 
 For normal use, make the AppImage executable and run it. On systems without FUSE, use `APPIMAGE_EXTRACT_AND_RUN=1`. Uninstall a Debian package with `sudo apt remove kanso`. Remove the AppImage file to uninstall that format. [Tauri Debian guide](https://v2.tauri.app/distribute/debian/)
@@ -51,10 +51,10 @@ pnpm install --frozen-lockfile
 pnpm tauri build --ci --bundles nsis,msi -- --locked
 ```
 
-The output directories are `src-tauri/target/release/bundle/nsis/` and `src-tauri/target/release/bundle/msi/`. In a disposable Windows VM, install Python 3 for the SQLite checks, then run the smoke script from PowerShell 7 with the privileges needed for MSI installation. The script installs, launches and removes both formats in sequence.
+The output directories are `apps/desktop/src-tauri/target/release/bundle/nsis/` and `apps/desktop/src-tauri/target/release/bundle/msi/`. In a disposable Windows VM, install Python 3 for the SQLite checks, then run the smoke script from PowerShell 7 with the privileges needed for MSI installation. The script installs, launches and removes both formats in sequence.
 
 ```powershell
-./.github/scripts/smoke-windows.ps1 -Bundle src-tauri/target/release/bundle
+./.github/scripts/smoke-windows.ps1 -Bundle apps/desktop/src-tauri/target/release/bundle
 ```
 
 Kanso has no configured Windows signing certificate. Record the signing status with the release and test the downloaded installers on a clean Windows machine so any SmartScreen prompts are visible during review. SHA-256 checksums verify file integrity. Authenticode signing separately verifies publisher identity. [Tauri Windows signing guide](https://v2.tauri.app/distribute/sign/windows/)
@@ -75,7 +75,7 @@ Kanso stores `kanso.db` and managed attachments in local app data under `com.ash
 
 ## Publish on GitHub
 
-1. Set the same version in `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, and `packaging/arch/PKGBUILD`. Refresh `src-tauri/Cargo.lock` with `cargo check --manifest-path src-tauri/Cargo.toml` and commit any affected lockfiles. Date the version in `CHANGELOG.md`.
+1. Set the same version in `apps/desktop/package.json`, `apps/desktop/src-tauri/tauri.conf.json`, `apps/desktop/src-tauri/Cargo.toml`, and `packaging/arch/PKGBUILD`. Refresh `apps/desktop/src-tauri/Cargo.lock` with `cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml` and commit any affected lockfiles. Date the version in `CHANGELOG.md`.
 2. Merge the release commit to `main`. Check that the installer workflow passes and use its artifacts for release-candidate testing.
 3. Tag that commit and push the tag. Replace `v0.1.0` with the matching version.
 

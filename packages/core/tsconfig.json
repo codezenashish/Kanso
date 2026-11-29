@@ -1,0 +1,6 @@
+{
+  "extends": "@kanso/config/tsconfig.json",
+  "include": [
+    "src"
+  ]
+}

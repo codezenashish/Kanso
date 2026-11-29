@@ -1,0 +1,37 @@
+{
+  "name": "@kanso/core",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./graph-data": "./src/graph-data.ts",
+    "./markdown-transfer": "./src/markdown-transfer.ts",
+    "./note-frontmatter": "./src/note-frontmatter.ts",
+    "./note-markdown": "./src/note-markdown.ts",
+    "./note-tags": "./src/note-tags.ts",
+    "./template-note": "./src/template-note.ts",
+    "./wiki-index": "./src/wiki-index.ts",
+    "./wiki-markdown": "./src/wiki-markdown.ts",
+    "./workspace-mutation": "./src/workspace-mutation.ts",
+    "./workspace-search": "./src/workspace-search.ts",
+    "./workspace-tags": "./src/workspace-tags.ts",
+    "./workspace-tree": "./src/workspace-tree.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --deny correctness src"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "@kanso/config": "workspace:*",
+    "oxlint": "1.95.0"
+  },
+  "dependencies": {
+    "@kanso/types": "workspace:*",
+    "remark-frontmatter": "^5.0.0",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
+    "remark-parse": "^11.0.0",
+    "unified": "^11.0.5",
+    "yaml": "^2.9.1"
+  }
+}

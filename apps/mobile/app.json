@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "Kanso",
+    "slug": "kanso-mobile",
+    "version": "0.1.0",
+    "scheme": "kanso-mobile",
+    "platforms": ["android", "ios"],
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.ashish.kanso.mobile",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.ashish.kanso.mobile"
+    },
+    "plugins": ["expo-router", "expo-sqlite", "expo-file-system"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

@@ -68,3 +68,6 @@ target/
 /KANSO_NEW_FEATURES_ROADMAP.md
 /KANSO_TESTING_ROADMAP.md
 /PROJECT_FEATURES.md
+
+# Turborepo task cache
+.turbo/
