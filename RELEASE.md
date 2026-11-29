@@ -26,14 +26,14 @@ On Ubuntu 22.04, install the build and verification dependencies and then build 
 sudo apt-get update
 sudo apt-get install -y build-essential libwebkit2gtk-4.1-dev \
   libayatana-appindicator3-dev librsvg2-dev libssl-dev libxdo-dev patchelf \
-  libfuse2 xdg-utils xvfb xauth sqlite3
+  libfuse2 xdg-utils xvfb xauth sqlite3 dbus
 APPIMAGE_EXTRACT_AND_RUN=1 pnpm tauri build --ci --bundles deb,appimage -- --locked
 ```
 
 The output directories are `src-tauri/target/release/bundle/deb/` and `src-tauri/target/release/bundle/appimage/`. Use a fresh Ubuntu VM for installer verification. The smoke command installs and removes the Debian package, then runs the AppImage against the same temporary SQLite profile.
 
 ```sh
-xvfb-run -a bash .github/scripts/smoke-linux.sh --installer \
+dbus-run-session -- xvfb-run -a bash .github/scripts/smoke-linux.sh --installer \
   "$PWD"/src-tauri/target/release/bundle/deb/*.deb \
   "$PWD"/src-tauri/target/release/bundle/appimage/*.AppImage
 ```

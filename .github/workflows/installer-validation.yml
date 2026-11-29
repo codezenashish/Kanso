@@ -31,7 +31,7 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libxdo-dev patchelf libfuse2 xdg-utils xvfb xauth sqlite3
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libxdo-dev patchelf libfuse2 xdg-utils xvfb xauth sqlite3 dbus
       - run: rustup update stable
       - run: rustup default stable
       - run: pnpm install --frozen-lockfile
@@ -46,7 +46,7 @@ jobs:
       - name: Smoke test Debian and AppImage packages
         if: runner.os == 'Linux'
         run: |
-          xvfb-run -a bash .github/scripts/smoke-linux.sh --installer \
+          dbus-run-session -- xvfb-run -a bash .github/scripts/smoke-linux.sh --installer \
             "$PWD"/src-tauri/target/release/bundle/deb/*.deb \
             "$PWD"/src-tauri/target/release/bundle/appimage/*.AppImage
       - if: runner.os == 'Windows'

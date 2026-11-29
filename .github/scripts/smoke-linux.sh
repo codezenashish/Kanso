@@ -13,17 +13,33 @@ read_workspace() {
     "SELECT id || ':' || revision FROM workspaces WHERE (SELECT count(*) FROM notes) > 0;"
 }
 
+workspace_is_open() {
+  local session=$1 process descriptor
+  while read -r process; do
+    for descriptor in /proc/"$process"/fd/*; do
+      if [[ "$descriptor" -ef "$database" ]]; then return 0; fi
+    done
+  done < <(ps -s "$session" -o pid=)
+  return 1
+}
+
 launch() (
+  local label=$1 pid attempt
+  shift
+  echo "Launching $label"
   setsid "$@" >"$scratch/kanso.log" 2>&1 &
   pid=$!
   trap 'kill -- "-$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
-  for ((attempt = 0; attempt < 60; attempt++)); do
+  for ((attempt = 0; attempt < 120; attempt++)); do
     if ! kill -0 "$pid" 2>/dev/null; then break; fi
-    if [[ -s "$database" ]] && [[ -n "$(read_workspace 2>/dev/null)" ]]; then return 0; fi
+    if [[ -s "$database" ]] && workspace_is_open "$pid" && [[ -n "$(read_workspace 2>/dev/null)" ]]; then
+      return 0
+    fi
     sleep 0.5
   done
   cat "$scratch/kanso.log" >&2
-  echo "Kanso did not initialize its workspace" >&2
+  echo "$label did not open a valid SQLite workspace" >&2
+  if [[ -s "$database" ]]; then read_workspace >&2 || true; fi
   return 1
 )
 
@@ -37,20 +53,20 @@ case "$1" in
       exit 1
     fi
     sudo apt-get install -y "$deb"
-    launch /usr/bin/kanso
+    launch 'Debian package' /usr/bin/kanso
     before=$(read_workspace)
     sudo apt-get remove -y "$package"
     test ! -e /usr/bin/kanso
     test "$(read_workspace)" = "$before"
 
     # Launch the other bundle against the same profile to check installer interoperability.
-    launch env APPIMAGE_EXTRACT_AND_RUN=1 "$appimage"
+    launch AppImage env APPIMAGE_EXTRACT_AND_RUN=1 "$appimage"
     ;;
   --launch)
     shift
-    launch "$@"
+    launch 'Kanso' "$@"
     before=$(read_workspace)
-    launch "$@"
+    launch 'Kanso relaunch' "$@"
     ;;
   *)
     echo 'Usage: smoke-linux.sh --installer DEB APPIMAGE | --launch COMMAND [ARGS...]' >&2
