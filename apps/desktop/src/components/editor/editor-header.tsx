@@ -1,19 +1,12 @@
-import type { Ref } from 'react';
-import { getCurrentWindow } from '@tauri-apps/api/window';
 import {
   BracesIcon,
-  Cancel01Icon,
   FileTextIcon,
-  MinusSignIcon,
   PanelLeftOpenIcon,
-  PanelRightIcon,
-  Square01Icon,
 } from '@hugeicons/core-free-icons';
 import { AppIcon } from '@/components/ui/app-icon';
 import { useShallow } from 'zustand/react/shallow';
 import { SettingsDialog } from '@/components/settings/settings-dialog';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import { defaultSettings, updateSettings, useSettingsStore, type Settings } from '@/stores/settings-store';
 import { useUiStore } from '@/stores/ui-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
@@ -22,26 +15,11 @@ import { EditorBreadcrumb } from './editor-breadcrumb';
 
 export type EditorView = Settings['editorView'];
 
-const windowActions = [
-  ['minimize', 'Minimize window', MinusSignIcon],
-  ['toggleMaximize', 'Maximize or restore window', Square01Icon],
-  ['close', 'Close window', Cancel01Icon],
-] as const;
-
 type EditorHeaderProps = {
-  rightSidebarToggleRef?: Ref<HTMLButtonElement>;
   onRememberSelection: () => void;
 };
 
-async function runWindowAction(action: (typeof windowActions)[number][0]) {
-  try {
-    await getCurrentWindow()[action]();
-  } catch {
-    // Window controls are only available inside Tauri.
-  }
-}
-
-export function EditorHeader({ rightSidebarToggleRef, onRememberSelection }: EditorHeaderProps) {
+export function EditorHeader({ onRememberSelection }: EditorHeaderProps) {
   const {
     files,
     activeId,
@@ -67,17 +45,14 @@ export function EditorHeader({ rightSidebarToggleRef, onRememberSelection }: Edi
       reorderFile: state.reorderFile,
     })),
   );
-  const rightSidebarOpen = useSettingsStore((state) => state.settings.rightSidebarOpen);
   const storedView = useSettingsStore((state) => state.settings.editorView);
   const {
     focusMode,
-    toggleRightSidebar,
     setMobileOpen,
     revealExplorerNode,
   } = useUiStore(
     useShallow((state) => ({
       focusMode: state.focusMode,
-      toggleRightSidebar: state.setRightSidebarOpen,
       setMobileOpen: state.setMobileOpen,
       revealExplorerNode: state.revealExplorerNode,
     })),
@@ -148,37 +123,7 @@ export function EditorHeader({ rightSidebarToggleRef, onRememberSelection }: Edi
         >
           {documentMode ? <AppIcon icon={FileTextIcon} /> : <AppIcon icon={BracesIcon} />}
         </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          ref={rightSidebarToggleRef}
-          title="Toggle right sidebar"
-          aria-label="Toggle right sidebar"
-          aria-controls="right-sidebar"
-          aria-expanded={rightSidebarOpen}
-          className="text-muted-foreground aria-expanded:bg-accent aria-expanded:text-accent-foreground"
-          onClick={() => toggleRightSidebar((open) => !open)}
-        >
-          <AppIcon icon={PanelRightIcon} />
-        </Button>
         <SettingsDialog onChangeEditorView={changeEditorView} onResetPreferences={resetPreferences} />
-        <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
-        {windowActions.map(([action, label, Icon]) => (
-          <Button
-            key={action}
-            variant="ghost"
-            size="icon-sm"
-            title={label}
-            aria-label={label}
-            className={cn(
-              'text-muted-foreground',
-              action === 'close' && 'hover:bg-destructive hover:text-destructive-foreground',
-            )}
-            onClick={() => void runWindowAction(action)}
-          >
-            <AppIcon icon={Icon} />
-          </Button>
-        ))}
       </div>
     </header>
   );

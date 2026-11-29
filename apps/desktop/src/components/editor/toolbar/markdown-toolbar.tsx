@@ -175,7 +175,7 @@ export const MarkdownToolbar = memo(function MarkdownToolbar({ formats, onAction
   const advancedActive = Boolean(formats.toggles.superscript || formats.toggles.subscript || formats.toggles.callout || moreOpen);
 
   return (
-    <div className="mb-3 shrink-0 border-b border-border">
+    <div className="-mx-4 mb-3 shrink-0 border-b border-border px-4 md:-mx-6 md:px-6">
       <div className="flex items-center gap-2">
         <div className="flex h-11 min-w-0 flex-1 items-center gap-0.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="toolbar" aria-label="Markdown formatting">
           <AppTooltipGroup>

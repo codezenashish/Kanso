@@ -15,6 +15,7 @@ import {
   FileTextIcon,
   FolderAddIcon,
   HouseIcon,
+  MoreVerticalIcon,
   RefreshIcon,
   SearchIcon,
   SquareMinusIcon,
@@ -245,7 +246,7 @@ export function LeftSidebar({ searchInputRef, onCreatedFromTemplate }: LeftSideb
       aria-label="Explorer"
       className={cn(
         'relative z-10 flex shrink-0 flex-col rounded-xl border border-sidebar-border bg-sidebar px-3 pt-4 pb-3 text-sidebar-foreground sm:max-w-[calc(100%_-_--spacing(70))]',
-        'max-sm:fixed max-sm:inset-y-1.5 max-sm:left-1.5 max-sm:w-[min(84vw,310px)]! max-sm:shadow-lg',
+        'max-sm:fixed max-sm:inset-y-1.5 max-sm:left-1.5 max-sm:mt-[var(--window-titlebar-height,0px)] max-sm:w-[min(84vw,310px)]! max-sm:shadow-lg',
         mobileOpen ? 'max-sm:visible' : 'max-sm:invisible',
       )}
       style={{ width }}
@@ -272,10 +273,7 @@ export function LeftSidebar({ searchInputRef, onCreatedFromTemplate }: LeftSideb
       }}
     >
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="mb-2 flex h-8 shrink-0 items-center gap-2 px-1 text-sm font-medium">
-          <span className="grid size-6 place-items-center rounded-md bg-sidebar-primary font-serif text-sidebar-primary-foreground italic">
-            k
-          </span>
+        <div className="mb-2 flex h-8 shrink-0 items-center px-1 text-sm font-medium">
           Kanso
         </div>
         <div className="flex min-h-0 flex-1 flex-col">
@@ -422,13 +420,15 @@ export function LeftSidebar({ searchInputRef, onCreatedFromTemplate }: LeftSideb
             </div>
           </section>
         </div>
-        <footer className="mt-2 shrink-0 border-t border-sidebar-border px-2 pt-2 text-sm">
-          <div className="flex items-center gap-2">
-            <span className="size-1.5 rounded-full bg-sidebar-primary" />
-            Local workspace
+        <footer className="@container mt-2 shrink-0 border-t border-sidebar-border px-1 pt-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-sm leading-tight font-medium">Local workspace</p>
+              <p className="mt-1 text-xs leading-tight text-muted-foreground">Private · on this device</p>
+            </div>
+            <ThemeToggle variant="cycle" className="shrink-0 border-sidebar-border bg-sidebar-accent/30 @min-[15rem]:hidden" />
+            <ThemeToggle className="hidden shrink-0 @min-[15rem]:inline-flex" size="xs" />
           </div>
-          <p className="mt-0.5 pl-3.5 text-xs text-muted-foreground">Private · on this device</p>
-          <ThemeToggle className="mt-2" size="default" />
         </footer>
       </div>
       <UseTemplateDialog
@@ -453,7 +453,7 @@ export function LeftSidebar({ searchInputRef, onCreatedFromTemplate }: LeftSideb
         aria-valuemin={min}
         aria-valuemax={max}
         aria-valuenow={width}
-        className="absolute inset-y-0 -right-0.5 w-2 touch-none cursor-col-resize hover:bg-sidebar-ring/40 focus-visible:outline-2 focus-visible:outline-sidebar-ring max-sm:hidden"
+        className="group/resize absolute inset-y-0 -right-[7px] w-2 touch-none cursor-col-resize text-muted-foreground hover:text-sidebar-foreground focus-visible:outline-none max-sm:hidden"
         onPointerDown={startResize}
         onKeyDown={(event) => {
           const step = event.shiftKey ? 40 : 10;
@@ -471,7 +471,12 @@ export function LeftSidebar({ searchInputRef, onCreatedFromTemplate }: LeftSideb
           event.preventDefault();
           updateSettings({ leftSidebarWidth: nextWidth });
         }}
-      />
+      >
+        <AppIcon
+          icon={MoreVerticalIcon}
+          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-sm group-focus-visible/resize:outline-1 group-focus-visible/resize:outline-sidebar-ring"
+        />
+      </div>
     </aside>
   );
 }

@@ -120,12 +120,12 @@ export function RightSidebar({ onCollapse, onNavigateHeading }: RightSidebarProp
   const { preferences, openPanel, setPanel, setWidth } = useSidebarPreferences();
   const { panel: tab, open } = preferences;
   const activeTab = useRef<HTMLButtonElement>(null);
-  const focusPanel = useRef(false);
+  const activeRailButton = useRef<HTMLButtonElement>(null);
+  const moveFocus = useRef(false);
   useLayoutEffect(() => {
-    if (open && focusPanel.current) {
-      focusPanel.current = false;
-      activeTab.current?.focus({ preventScroll: true });
-    }
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    (open ? activeTab : activeRailButton).current?.focus({ preventScroll: true });
   }, [open]);
   const title = sidebarPanels.find(({ id }) => id === tab)?.title;
   const bounds = useSidebarWidth(aside, preferences.width);
@@ -152,7 +152,7 @@ export function RightSidebar({ onCollapse, onNavigateHeading }: RightSidebarProp
       aria-label="Note sidebar"
       hidden={focusMode}
       className={cn(
-        'relative w-(--sidebar-visible-width) shrink-0 overflow-clip bg-sidebar text-sidebar-foreground [--rail-width:40px]',
+        'relative w-(--sidebar-visible-width) shrink-0 rounded-xl border border-sidebar-border bg-sidebar text-sidebar-foreground [--rail-width:40px]',
         '[--sidebar-visible-width:calc(var(--rail-width)_+_(var(--sidebar-width)_-_var(--rail-width))_*_var(--sidebar-progress))]',
         // On narrow layouts, keep only the rail in flow as the panel opens over the editor.
         '@max-lg/details:z-10 @max-lg/details:[margin-inline-start:calc(var(--rail-width)_-_var(--sidebar-visible-width))]',
@@ -162,104 +162,109 @@ export function RightSidebar({ onCollapse, onNavigateHeading }: RightSidebarProp
       transition={reduceMotion ? { duration: 0 } : sidebarSpring}
       style={{ '--sidebar-width': `${bounds.width}px` } as CSSProperties}
     >
-      <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 start-0 z-10 border-s border-sidebar-border" />
-      <nav
-        aria-label="Open note details"
-        inert={open}
-        className="absolute inset-y-0 end-0 w-(--rail-width)"
-      >
-        <div className="flex flex-col items-center gap-1 pt-2">
-          <AppTooltipGroup delay={350}>
-            {sidebarPanels.map(({ id, title, Icon }) => (
-              <AppTooltip key={id} content={title} side="left" gap={6}>
-                <button
-                  type="button"
-                  aria-label={title}
-                  aria-controls="note-sidebar-content"
-                  className={panelButtonClass}
-                  onClick={() => {
-                    focusPanel.current = true;
-                    openPanel(id);
-                  }}
-                >
-                  <AppIcon icon={Icon} size="compact" />
-                </button>
-              </AppTooltip>
-            ))}
-          </AppTooltipGroup>
-        </div>
-      </nav>
-      {/* Keep panel content at its final width while the sidebar reveals it. */}
-      <div id="note-sidebar-content" className="pointer-events-none absolute end-0 top-0 bottom-10 w-(--sidebar-width)" inert={!open}>
-        <AnimatePresence initial={false}>
-          {open && (
-            <motion.div
-              key="note-details"
-              className="pointer-events-auto relative flex size-full min-h-0 flex-col bg-sidebar"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={reduceMotion ? { duration: 0 } : sidebarContentTransition}
-            >
-              <SidebarResize {...bounds} onResize={setWidth} />
-              <Tabs.Root value={tab} onValueChange={setPanel} className="flex h-full min-w-0 flex-col">
-                <div className="flex shrink-0 flex-wrap items-center justify-between gap-0.5 px-2 pt-2">
-                  <AppTooltipGroup delay={350}>
-                    <Tabs.List activateOnFocus aria-label="Note details" className="flex min-w-0 flex-wrap gap-0.5">
-                      {sidebarPanels.map(({ id, title, Icon }) => (
-                        <AppTooltip key={id} content={title} side="bottom" gap={6}>
-                          <Tabs.Tab ref={id === tab ? activeTab : undefined} value={id} aria-label={title} className={panelButtonClass}>
-                            <AppIcon icon={Icon} size="compact" />
-                          </Tabs.Tab>
-                        </AppTooltip>
-                      ))}
-                    </Tabs.List>
-                  </AppTooltipGroup>
-                  {note && <NoteHistoryButton key={note.id} note={note} onRestore={restoreVersion} />}
-                  <Button variant="ghost" size="icon-xs" className="text-muted-foreground"
-                    title="Collapse note sidebar" aria-label="Collapse note sidebar" onClick={onCollapse}>
-                    <AppIcon icon={PanelRightCloseIcon} size="compact" />
-                  </Button>
-                </div>
-                <h2 className="subheading shrink-0 truncate px-3 pt-2 pb-1">{title}</h2>
-                {note ? (
-                  <>
-                    <Tabs.Panel value="outline" className={panelClass}>
-                      <NoteOutline key={note.id} headings={headings}
-                        activeOffset={activeHeading?.noteId === note.id ? activeHeading.offset : undefined}
-                        onNavigate={onNavigateHeading} />
+      {open && <SidebarResize {...bounds} onResize={setWidth} />}
+      <div className="absolute inset-0 overflow-clip rounded-[inherit]">
+        <nav
+          aria-label="Open note details"
+          inert={open}
+          className="absolute inset-y-0 end-0 w-(--rail-width)"
+        >
+          <div className="flex flex-col items-center gap-1 pt-2">
+            <AppTooltipGroup delay={350}>
+              {sidebarPanels.map(({ id, title, Icon }) => (
+                <AppTooltip key={id} content={title} side="left" gap={6}>
+                  <button
+                    ref={id === tab ? activeRailButton : undefined}
+                    type="button"
+                    aria-label={title}
+                    aria-controls="note-sidebar-content"
+                    className={panelButtonClass}
+                    onClick={() => {
+                      moveFocus.current = true;
+                      openPanel(id);
+                    }}
+                  >
+                    <AppIcon icon={Icon} size="compact" />
+                  </button>
+                </AppTooltip>
+              ))}
+            </AppTooltipGroup>
+          </div>
+        </nav>
+        {/* Keep panel content at its final width while the sidebar reveals it. */}
+        <div id="note-sidebar-content" className="pointer-events-none absolute end-0 top-0 bottom-10 w-(--sidebar-width)" inert={!open}>
+          <AnimatePresence initial={false}>
+            {open && (
+              <motion.div
+                key="note-details"
+                className="pointer-events-auto relative flex size-full min-h-0 flex-col bg-sidebar"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={reduceMotion ? { duration: 0 } : sidebarContentTransition}
+              >
+                <Tabs.Root value={tab} onValueChange={setPanel} className="flex h-full min-w-0 flex-col">
+                  <div className="flex shrink-0 flex-wrap items-center justify-between gap-0.5 px-2 pt-2">
+                    <AppTooltipGroup delay={350}>
+                      <Tabs.List activateOnFocus aria-label="Note details" className="flex min-w-0 flex-wrap gap-0.5">
+                        {sidebarPanels.map(({ id, title, Icon }) => (
+                          <AppTooltip key={id} content={title} side="bottom" gap={6}>
+                            <Tabs.Tab ref={id === tab ? activeTab : undefined} value={id} aria-label={title} className={panelButtonClass}>
+                              <AppIcon icon={Icon} size="compact" />
+                            </Tabs.Tab>
+                          </AppTooltip>
+                        ))}
+                      </Tabs.List>
+                    </AppTooltipGroup>
+                    {note && <NoteHistoryButton key={note.id} note={note} onRestore={restoreVersion} />}
+                    <Button variant="ghost" size="icon-xs" className="text-muted-foreground"
+                      title="Collapse note sidebar" aria-label="Collapse note sidebar" onClick={() => {
+                        moveFocus.current = true;
+                        onCollapse();
+                      }}>
+                      <AppIcon icon={PanelRightCloseIcon} size="compact" />
+                    </Button>
+                  </div>
+                  <h2 className="subheading shrink-0 truncate px-3 pt-2 pb-1">{title}</h2>
+                  {note ? (
+                    <>
+                      <Tabs.Panel value="outline" className={panelClass}>
+                        <NoteOutline key={note.id} headings={headings}
+                          activeOffset={activeHeading?.noteId === note.id ? activeHeading.offset : undefined}
+                          onNavigate={onNavigateHeading} />
+                      </Tabs.Panel>
+                      <Tabs.Panel value="properties" className={panelClass}>
+                        <NoteProperties key={note.id} note={note} frontmatter={yamlProperties} onChange={changeProperties}
+                          tagNames={tagNames} onChangeTags={changeNoteTags} />
+                      </Tabs.Panel>
+                      <Tabs.Panel value="links" className={panelClass}>
+                        <NoteLinks key={note.id} links={links} index={wiki} noteId={note.id} getNote={getNote} onOpenNote={openLinkedNote}
+                          onFollow={followWikiLink} canCreate={canCreateWikiNote} />
+                      </Tabs.Panel>
+                    </>
+                  ) : sidebarPanels.filter(({ id }) => id !== 'graph').map(({ id: value }) => (
+                    <Tabs.Panel key={value} value={value} className={panelClass}>
+                      <p className="text-sm text-muted-foreground">
+                        {value === 'outline' && 'Open a Markdown document to browse its headings.'}
+                        {value === 'properties' && 'Open a document to view or edit its properties and tags.'}
+                        {value === 'links' && 'Open a Markdown document to see its links and backlinks.'}
+                      </p>
                     </Tabs.Panel>
-                    <Tabs.Panel value="properties" className={panelClass}>
-                      <NoteProperties key={note.id} note={note} frontmatter={yamlProperties} onChange={changeProperties}
-                        tagNames={tagNames} onChangeTags={changeNoteTags} />
-                    </Tabs.Panel>
-                    <Tabs.Panel value="links" className={panelClass}>
-                      <NoteLinks key={note.id} links={links} index={wiki} noteId={note.id} getNote={getNote} onOpenNote={openLinkedNote}
-                        onFollow={followWikiLink} canCreate={canCreateWikiNote} />
-                    </Tabs.Panel>
-                  </>
-                ) : sidebarPanels.filter(({ id }) => id !== 'graph').map(({ id: value }) => (
-                  <Tabs.Panel key={value} value={value} className={panelClass}>
-                    <p className="text-sm text-muted-foreground">
-                      {value === 'outline' && 'Open a Markdown document to browse its headings.'}
-                      {value === 'properties' && 'Open a document to view or edit its properties and tags.'}
-                      {value === 'links' && 'Open a Markdown document to see its links and backlinks.'}
-                    </p>
+                  ))}
+                  <Tabs.Panel value="graph" className={cn(panelClass, 'flex flex-1 flex-col px-2')}>
+                    {tab === 'graph' && (
+                      <Suspense fallback={<p role="status" className="px-1 text-xs text-muted-foreground">Loading graph…</p>}>
+                        <GraphPanel expanded={graphOpen} setExpanded={setGraphOpen} index={wiki} activeId={note?.id ?? ''} noteTags={graphNoteTags} onOpenNote={openLinkedNote} />
+                      </Suspense>
+                    )}
                   </Tabs.Panel>
-                ))}
-                <Tabs.Panel value="graph" className={cn(panelClass, 'flex flex-1 flex-col px-2')}>
-                  {tab === 'graph' && (
-                    <Suspense fallback={<p role="status" className="px-1 text-xs text-muted-foreground">Loading graph…</p>}>
-                      <GraphPanel expanded={graphOpen} setExpanded={setGraphOpen} index={wiki} activeId={note?.id ?? ''} noteTags={graphNoteTags} onOpenNote={openLinkedNote} />
-                    </Suspense>
-                  )}
-                </Tabs.Panel>
-              </Tabs.Root>
-            </motion.div>
-          )}
-        </AnimatePresence>
+                </Tabs.Root>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+        <EditorWidthControls expanded={open} />
       </div>
-      <EditorWidthControls expanded={open} />
     </motion.aside>
   );
 }
