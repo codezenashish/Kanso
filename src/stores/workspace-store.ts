@@ -31,15 +31,16 @@ import {
   find,
   getNoteFormat,
   insert,
+  listWorkspaceNotes,
   noteExtensionPattern,
   remove,
   update,
   type NoteProperty,
   type WorkspaceNode,
 } from '@/lib/workspace-tree';
+import { getSettings, useSettingsStore } from './settings-store';
 import { dismissToastByKey, notifyToast } from './toast-store';
 
-const autosaveInterval = 180;
 const failedSaveKey = 'workspace-mutation-save';
 
 export type SaveStatus = 'unsaved' | 'saved' | 'saving' | 'failed' | 'conflict' | 'unavailable';
@@ -81,6 +82,7 @@ export type WorkspaceState = {
   openFiles: string[];
   pinnedFiles: string[];
   files: FileTabItem[];
+  dirtyFiles: ReadonlySet<string>;
   activeNode: WorkspaceNode | undefined;
   editorLocation: EditorLocation | undefined;
   expanded: string[];
@@ -129,13 +131,13 @@ export type WorkspaceState = {
 };
 
 let saved: { snapshot: WorkspaceSnapshot; revision: number } | null = null;
+let savedNotes = new Map<string, WorkspaceNode>();
 let latest: WorkspaceSnapshot | null = null;
 let inFlight: Promise<boolean> | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingWikiResetScheduled = false;
 
-const pendingFeedback: Feedback[] = [];
-const awaitingRetry = new Map<string, Feedback>();
+const pendingFeedback = new Map<string, Feedback>();
 let feedbackScheduled = false;
 
 const latestReversibleChange = new Map<string, symbol>();
@@ -189,6 +191,18 @@ function buildFilesList(
     return previousFiles;
   }
   return next;
+}
+
+function trackDirtyFiles(searchIndex: SearchIndex, previous: ReadonlySet<string>): ReadonlySet<string> {
+  const dirty = new Set<string>();
+  for (const [id, { note }] of searchIndex.notes) {
+    const persisted = savedNotes.get(id);
+    if (!persisted || (note.content ?? '') !== (persisted.content ?? '')
+      || (note.properties !== persisted.properties && JSON.stringify(note.properties ?? []) !== JSON.stringify(persisted.properties ?? []))) {
+      dirty.add(id);
+    }
+  }
+  return dirty.size === previous.size && [...dirty].every((id) => previous.has(id)) ? previous : dirty;
 }
 
 function buildEditorLocation(
@@ -260,39 +274,49 @@ function publishFeedback(batch: Feedback[]) {
   }
 }
 
-function confirmSaved(batch: Feedback[] = []) {
-  const confirmed = [...awaitingRetry.values()];
-  awaitingRetry.clear();
+function confirmSaved() {
+  const confirmed = [...pendingFeedback.values()];
+  pendingFeedback.clear();
   dismissToastByKey(failedSaveKey);
-  publishFeedback([...confirmed, ...batch]);
+  publishFeedback(confirmed);
 }
 
-async function settleFeedback(batch: Feedback[]) {
-  if (await useWorkspaceStore.getState().flushWorkspace()) {
-    confirmSaved(batch);
-    return;
-  }
-  for (const feedback of batch) {
-    awaitingRetry.set(feedback.key, feedback);
-  }
+function reportSaveFailure() {
+  if (!pendingFeedback.size) return;
   notifyToast({
     key: failedSaveKey,
     kind: 'error',
     message: 'Workspace changes could not be saved.',
-    action: { label: 'Retry save', run: () => void settleFeedback([]) },
+    action: { label: 'Retry save', run: () => useWorkspaceStore.getState().saveWorkspace() },
   });
 }
 
 function afterSave(feedback: Feedback) {
-  pendingFeedback.push(feedback);
+  pendingFeedback.set(feedback.key, feedback);
   if (feedbackScheduled) return;
   feedbackScheduled = true;
   queueMicrotask(() => {
     feedbackScheduled = false;
-    if (pendingFeedback.length) {
-      void settleFeedback(pendingFeedback.splice(0));
+    const { dirtyFiles, flushWorkspace } = useWorkspaceStore.getState();
+    if (!dirtyFiles.size && pendingFeedback.size) {
+      void flushWorkspace();
     }
   });
+}
+
+function cancelAutoSave() {
+  if (saveTimer !== null) clearTimeout(saveTimer);
+  saveTimer = null;
+}
+
+function scheduleAutoSave() {
+  cancelAutoSave();
+  const { autoSave, autoSaveDelay } = getSettings();
+  if (autoSave !== 'afterDelay' || !saved || latest === saved.snapshot || inFlight) return;
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    void useWorkspaceStore.getState().flushWorkspace();
+  }, autoSaveDelay);
 }
 
 function deriveAndTrack(
@@ -341,14 +365,11 @@ function deriveAndTrack(
       saved.snapshot = nextSnapshot;
     }
     latest = nextSnapshot;
-    if (saved.snapshot !== nextSnapshot && !inFlight && saveTimer === null) {
+    if (saved.snapshot !== nextSnapshot && !inFlight) {
       nextSaveStatus = previous.saveStatus === 'failed' || previous.saveStatus === 'conflict'
         ? previous.saveStatus
         : 'unsaved';
-      saveTimer = setTimeout(() => {
-        saveTimer = null;
-        void useWorkspaceStore.getState().flushWorkspace();
-      }, autosaveInterval);
+      scheduleAutoSave();
     }
   }
 
@@ -365,6 +386,7 @@ function deriveAndTrack(
     openFiles,
     pinnedFiles,
     files,
+    dirtyFiles: searchIndex === previous.searchIndex ? previous.dirtyFiles : trackDirtyFiles(searchIndex, previous.dirtyFiles),
     activeNode,
     editorLocation,
     expanded,
@@ -521,6 +543,7 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   openFiles: [],
   pinnedFiles: [],
   files: [],
+  dirtyFiles: new Set(),
   activeNode: undefined,
   editorLocation: undefined,
   expanded: [],
@@ -529,14 +552,12 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   recoverySnapshot: null,
 
   async initialize() {
-    if (saveTimer !== null) {
-      clearTimeout(saveTimer);
-      saveTimer = null;
-    }
+    cancelAutoSave();
     set({ loading: true });
     try {
       const workspace = await openWorkspaceDatabase();
       saved = workspace;
+      savedNotes = new Map(listWorkspaceNotes(workspace.snapshot.tree).map((note) => [note.id, note]));
       latest = workspace.snapshot;
       pendingCreatedWikiTargets.clear();
 
@@ -563,6 +584,7 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
         openFiles,
         pinnedFiles,
         files,
+        dirtyFiles: new Set(),
         activeNode,
         editorLocation,
         expanded,
@@ -579,14 +601,14 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   },
 
   flushWorkspace() {
-    if (saveTimer !== null) {
-      clearTimeout(saveTimer);
-      saveTimer = null;
-    }
+    cancelAutoSave();
     if (inFlight) return inFlight;
     const previous = saved;
     const current = latest;
-    if (!previous || !current || previous.snapshot === current) return Promise.resolve(true);
+    if (!previous || !current || previous.snapshot === current) {
+      if (previous && pendingFeedback.size) confirmSaved();
+      return Promise.resolve(true);
+    }
 
     set({ saveStatus: 'saving' });
     inFlight = (async () => {
@@ -598,19 +620,25 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
           const result = await saveSnapshot(next, revision, null, persistedWiki);
           if (result === null) {
             set({ saveStatus: 'conflict' });
+            reportSaveFailure();
             return false;
           }
           revision = result;
           persistedWiki = next.wiki;
+          if (next.tree !== saved?.snapshot.tree) {
+            savedNotes = new Map(listWorkspaceNotes(next.tree).map((note) => [note.id, note]));
+          }
           saved = { snapshot: next, revision };
+          set(({ searchIndex, dirtyFiles }) => ({ dirtyFiles: trackDirtyFiles(searchIndex, dirtyFiles) }));
         } catch (error) {
           console.error('Could not save the workspace', error);
           set({ saveStatus: 'failed' });
+          reportSaveFailure();
           return false;
         }
         if (!latest || next === latest) {
           set({ saveStatus: 'saved' });
-          if (awaitingRetry.size) confirmSaved();
+          if (pendingFeedback.size) confirmSaved();
           return true;
         }
         next = latest;
@@ -1118,6 +1146,27 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   },
 }));
 
+useSettingsStore.subscribe(({ settings }, previous) => {
+  if (settings.autoSave !== previous.settings.autoSave || settings.autoSaveDelay !== previous.settings.autoSaveDelay) {
+    if (!useWorkspaceStore.getState().loading) scheduleAutoSave();
+  }
+});
+
+export function saveOnEditorFocusChange() {
+  if (getSettings().autoSave === 'onFocusChange') void useWorkspaceStore.getState().flushWorkspace();
+}
+
+useWorkspaceStore.subscribe((state, previous) => {
+  if (previous.active && state.active !== previous.active && !state.loading && !previous.loading) saveOnEditorFocusChange();
+});
+
+export function saveOnWindowFocusChange() {
+  const { autoSave } = getSettings();
+  if (autoSave === 'onWindowChange' || autoSave === 'onFocusChange') {
+    void useWorkspaceStore.getState().flushWorkspace();
+  }
+}
+
 export function registerWorkspaceCloseHandler() {
   if (!isTauri()) return () => {};
   const windowHandle = getCurrentWindow();
@@ -1127,7 +1176,10 @@ export function registerWorkspaceCloseHandler() {
     if (closing) return;
     closing = true;
     try {
-      if (await useWorkspaceStore.getState().flushWorkspace() || window.confirm('Changes could not be saved. Close Kanso and discard unsaved changes?')) {
+      const workspace = useWorkspaceStore.getState();
+      if (getSettings().autoSave === 'off' && workspace.dirtyFiles.size
+        && !window.confirm('Save unsaved changes and close Kanso?')) return;
+      if (await workspace.flushWorkspace() || window.confirm('Changes could not be saved. Close Kanso and discard unsaved changes?')) {
         await windowHandle.destroy();
       }
     } catch (error) {
@@ -1138,7 +1190,6 @@ export function registerWorkspaceCloseHandler() {
   });
   void listener.catch((error) => console.error('Could not register workspace close handler', error));
   return () => {
-    if (saveTimer !== null) void useWorkspaceStore.getState().flushWorkspace();
     void listener.then((unlisten) => unlisten(), () => undefined);
   };
 }

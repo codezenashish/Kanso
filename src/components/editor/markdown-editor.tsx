@@ -35,7 +35,6 @@ type MarkdownEditorProps = {
   value: string;
   view: EditorView;
   layout: EditorLayout;
-  onChangeLayout: (layout: EditorLayout) => void;
   sourceLabel?: string;
   wiki: WikiEditorActions;
   onChange: (value: string) => void;
@@ -64,7 +63,7 @@ function placeSourceSelection(source: SourceEditorView, selection: SourceSelecti
   source.dispatch({ selection: range, effects: SourceEditorView.scrollIntoView(range, { y: 'center' }) });
 }
 
-export function MarkdownEditor({ ref, noteId, onPrepareAttachment, value, view, layout, onChangeLayout, sourceLabel, wiki, onChange, onCursorOffset }: MarkdownEditorProps) {
+export function MarkdownEditor({ ref, noteId, onPrepareAttachment, value, view, layout, sourceLabel, wiki, onChange, onCursorOffset }: MarkdownEditorProps) {
   const [sourceRange, setSourceRange] = useState({ start: 0, end: 0 });
   const sourceSnapshot = useMemo(() => ({ value, range: sourceRange }), [value, sourceRange]);
   const { value: deferredSource, range: deferredRange } = useDeferredValue(sourceSnapshot);
@@ -224,8 +223,6 @@ export function MarkdownEditor({ ref, noteId, onPrepareAttachment, value, view, 
         <MarkdownToolbar
           key={view}
           formats={formats}
-          layout={layout}
-          onChangeLayout={onChangeLayout}
           onAction={applyFormatting}
           onReturnFocus={focusEditor}
           onAttachFile={attachments.run}

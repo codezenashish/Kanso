@@ -18,7 +18,7 @@ import { AppIcon } from '@/components/ui/app-icon';
 import { editorLayouts } from '@/components/editor/editor-layout';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
-import { editorFontSizeRange, editorLineHeightRange, updateSettings, useSettings, type Settings } from '@/stores/settings-store';
+import { autoSaveModes, editorFontSizeRange, editorLineHeightRange, getSettings, maxAutoSaveDelay, updateSettings, useSettings, type Settings } from '@/stores/settings-store';
 import { useUiStore } from '@/stores/ui-store';
 import { HistorySettings } from '@/components/history/history-settings';
 import { AttachmentSettings } from './attachment-settings';
@@ -113,6 +113,20 @@ function SettingsContent({ onChangeEditorView, onResetPreferences, attachmentBus
           <PreferenceSelect id={id} descriptionId={descriptionId} value={settings.editorView} options={[
             { id: 'source', label: 'Source' }, { id: 'document', label: 'Visual' },
           ]} onChange={onChangeEditorView} />
+        ) },
+        { label: 'Auto Save', description: 'Save after a delay, when leaving the editor, or when switching windows.', control: (id, descriptionId) => (
+          <PreferenceSelect id={id} descriptionId={descriptionId} value={settings.autoSave} options={autoSaveModes}
+            onChange={(autoSave) => updateSettings({ autoSave })} />
+        ) },
+        { label: 'Auto Save Delay (ms)', description: 'Time to wait after the last change in After Delay mode.', control: (id, descriptionId) => (
+          <input key={settings.autoSaveDelay} id={id} aria-describedby={descriptionId} type="number" min={0} max={maxAutoSaveDelay}
+            className={`${field} w-full sm:w-38`} defaultValue={settings.autoSaveDelay}
+            onBlur={(event) => {
+              const input = event.currentTarget;
+              if (Number.isFinite(input.valueAsNumber)) updateSettings({ autoSaveDelay: input.valueAsNumber });
+              input.value = String(getSettings().autoSaveDelay);
+            }}
+            onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
         ) },
       ],
     },

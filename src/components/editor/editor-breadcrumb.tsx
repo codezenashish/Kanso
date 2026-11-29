@@ -22,7 +22,7 @@ export function EditorBreadcrumb({ location, onReveal }: { location: EditorLocat
   const revealFromMenu = useRef(false);
 
   return (
-    <nav aria-label="Note location" className="@container min-w-0 max-w-[45%] flex-[1_1_15rem]">
+    <nav aria-label="Note location" className="@container hidden w-[min(30%,15rem)] shrink-0 @min-[36rem]/editor-header:block">
       <ol className="flex h-8 min-w-0 items-center gap-0.5 overflow-hidden text-xs">
         {folders.length > 0 && (
           <li className={cn('flex shrink-0 items-center', folders.length <= 2 && '@min-[14rem]:hidden')}>

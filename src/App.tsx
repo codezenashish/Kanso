@@ -9,7 +9,7 @@ import { MarkdownTransferDialog, type MarkdownTransferRequest } from '@/componen
 import { executeWorkspaceCommand, matchWorkspaceShortcut, workspaceShortcuts, type WorkspaceCommand } from '@/lib/workspace-commands';
 import { updateSettings, useSettingsStore } from '@/stores/settings-store';
 import { useUiStore } from '@/stores/ui-store';
-import { registerWorkspaceCloseHandler, useWorkspaceStore } from '@/stores/workspace-store';
+import { registerWorkspaceCloseHandler, saveOnEditorFocusChange, saveOnWindowFocusChange, useWorkspaceStore } from '@/stores/workspace-store';
 
 const OVERLAY_SELECTOR = [
   '[role="dialog"]',
@@ -108,7 +108,12 @@ export default function App() {
 
   useEffect(() => {
     void useWorkspaceStore.getState().initialize();
-    return registerWorkspaceCloseHandler();
+    const unregisterCloseHandler = registerWorkspaceCloseHandler();
+    window.addEventListener('blur', saveOnWindowFocusChange);
+    return () => {
+      unregisterCloseHandler();
+      window.removeEventListener('blur', saveOnWindowFocusChange);
+    };
   }, []);
 
   const hasSaveIssue = saveStatus === 'failed' || saveStatus === 'conflict' || saveStatus === 'unavailable';
@@ -363,7 +368,9 @@ export default function App() {
         {focusMode && <div className="flex h-10 shrink-0 items-center justify-between border-b border-border bg-sidebar px-3 text-sm text-sidebar-foreground"><span role="status">Focus mode{saveStatus === 'saving' ? ' · Saving…' : saveStatus === 'saved' ? ' · Saved' : saveStatus === 'unsaved' ? ' · Unsaved changes' : ' · Save issue'}</span><div className="flex items-center gap-2">{(saveStatus === 'failed' || saveStatus === 'conflict') && <Button variant="outline" size="sm" onClick={saveWorkspace}>Retry save</Button>}<Button variant="outline" size="sm" aria-label="Exit focus mode" onClick={() => { setFocusMode(false); requestAnimationFrame(() => editorWorkspaceRef.current?.focus()); }}>Exit focus mode <span className="ml-2 text-xs text-muted-foreground">Esc</span></Button></div></div>}
         {(hasSaveIssue || recoverySnapshot !== null) && (focusMode && <div className="shrink-0 border-b border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-foreground" role="status">{saveStatus === 'failed' ? 'Changes could not be saved. Retry from the command palette after leaving focus mode.' : saveStatus === 'conflict' ? 'Workspace save conflict. Your current text remains open.' : saveStatus === 'unavailable' ? 'Workspace storage is unavailable.' : 'Legacy workspace data is available to download.'}</div>)}
         <div className="@container/details relative flex min-h-0 flex-1 overflow-hidden">
-          <div className="flex min-w-0 flex-1 overflow-hidden">
+          <div className="flex min-w-0 flex-1 overflow-hidden" onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) saveOnEditorFocusChange();
+          }}>
             <EditorWorkspace ref={editorWorkspaceRef} onCursorOffset={(offset) => {
               if (activeId) setActiveHeading(activeId, offset);
             }} />

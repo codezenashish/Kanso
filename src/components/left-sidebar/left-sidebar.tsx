@@ -1,4 +1,12 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type PointerEvent, type Ref } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type Ref,
+} from 'react';
 
 import {
   ArchiveIcon,
@@ -7,7 +15,9 @@ import {
   FileTextIcon,
   FolderAddIcon,
   HouseIcon,
+  RefreshIcon,
   SearchIcon,
+  SquareMinusIcon,
   StarIcon,
   TagIcon,
   UploadIcon,
@@ -78,13 +88,7 @@ export function LeftSidebar({ searchInputRef, onCreatedFromTemplate }: LeftSideb
       openSearchResult: state.openSearchResult,
     })),
   );
-  const {
-    allNodes,
-    visibleTree,
-    activeId,
-    searchIndex,
-    setExpanded,
-  } = useWorkspaceStore(
+  const { allNodes, visibleTree, activeId, searchIndex, setExpanded } = useWorkspaceStore(
     useShallow((state) => ({
       allNodes: state.tree,
       visibleTree: state.visibleTree,
@@ -102,7 +106,10 @@ export function LeftSidebar({ searchInputRef, onCreatedFromTemplate }: LeftSideb
   const [filters, setFilters] = useState(defaultSearchFilters);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [revealedNode, setRevealedNode] = useState<{ id: string } | null>(null);
-  const [templateRequest, setTemplateRequest] = useState<{ id: string; restoreFocusTarget: HTMLElement | null } | null>(null);
+  const [templateRequest, setTemplateRequest] = useState<{
+    id: string;
+    restoreFocusTarget: HTMLElement | null;
+  } | null>(null);
   const resizeCleanup = useRef<(() => void) | null>(null);
 
   const revealNode = useEffectEvent((request: { id: string }) => {
@@ -127,7 +134,9 @@ export function LeftSidebar({ searchInputRef, onCreatedFromTemplate }: LeftSideb
 
   useLayoutEffect(() => {
     if (!revealedNode) return;
-    const row = sidebarRef.current?.querySelector<HTMLElement>(`[data-explorer-node="${CSS.escape(revealedNode.id)}"]`);
+    const row = sidebarRef.current?.querySelector<HTMLElement>(
+      `[data-explorer-node="${CSS.escape(revealedNode.id)}"]`,
+    );
     row?.focus({ preventScroll: true });
     row?.scrollIntoView({ block: 'nearest' });
   }, [revealedNode]);
@@ -145,7 +154,8 @@ export function LeftSidebar({ searchInputRef, onCreatedFromTemplate }: LeftSideb
     const startWidth = sidebarRef.current?.offsetWidth ?? width;
     const controller = new AbortController();
     const { signal } = controller;
-    const getWidth = (clientX: number) => Math.min(max, Math.max(min, startWidth + clientX - startX));
+    const getWidth = (clientX: number) =>
+      Math.min(max, Math.max(min, startWidth + clientX - startX));
 
     function cleanup() {
       controller.abort();
@@ -158,18 +168,30 @@ export function LeftSidebar({ searchInputRef, onCreatedFromTemplate }: LeftSideb
     }
 
     resizeCleanup.current = cleanup;
-    window.addEventListener('pointermove', (next) => {
-      if (next.pointerId !== pointerId) return;
-      setDragWidth(next.clientX === startX ? null : getWidth(next.clientX));
-    }, { signal });
-    window.addEventListener('pointerup', (next) => {
-      if (next.pointerId !== pointerId) return;
-      if (next.clientX !== startX) updateSettings({ leftSidebarWidth: getWidth(next.clientX) });
-      cancel();
-    }, { signal });
-    window.addEventListener('pointercancel', (next) => {
-      if (next.pointerId === pointerId) cancel();
-    }, { signal });
+    window.addEventListener(
+      'pointermove',
+      (next) => {
+        if (next.pointerId !== pointerId) return;
+        setDragWidth(next.clientX === startX ? null : getWidth(next.clientX));
+      },
+      { signal },
+    );
+    window.addEventListener(
+      'pointerup',
+      (next) => {
+        if (next.pointerId !== pointerId) return;
+        if (next.clientX !== startX) updateSettings({ leftSidebarWidth: getWidth(next.clientX) });
+        cancel();
+      },
+      { signal },
+    );
+    window.addEventListener(
+      'pointercancel',
+      (next) => {
+        if (next.pointerId === pointerId) cancel();
+      },
+      { signal },
+    );
     window.addEventListener('blur', cancel, { signal });
   }
 
@@ -177,7 +199,9 @@ export function LeftSidebar({ searchInputRef, onCreatedFromTemplate }: LeftSideb
   const searching = (Boolean(query.trim()) || filtersOpen) && !hasDraft;
   const notes = listWorkspaceNotes(visibleTree);
   const sectionNodes = {
-    home: notes.filter((note) => note.lastOpenedAt || note.id === activeId).sort((first, second) => (second.lastOpenedAt ?? 0) - (first.lastOpenedAt ?? 0)),
+    home: notes
+      .filter((note) => note.lastOpenedAt || note.id === activeId)
+      .sort((first, second) => (second.lastOpenedAt ?? 0) - (first.lastOpenedAt ?? 0)),
     notes: visibleTree,
     starred: notes.filter((note) => note.starred),
     templates: notes.filter((note) => note.template),
@@ -187,13 +211,25 @@ export function LeftSidebar({ searchInputRef, onCreatedFromTemplate }: LeftSideb
   };
   const currentSection = browsingNotes ? 'notes' : section;
   const visibleNodes = sectionNodes[currentSection];
-  const listTitle = searching ? 'Search results' : currentSection === 'notes' ? 'Workspaces'
-    : currentSection === 'home' ? 'Recent notes' : sections.find(([key]) => key === currentSection)?.[1];
+  const listTitle = searching
+    ? 'Search results'
+    : currentSection === 'notes'
+      ? 'Workspace'
+      : currentSection === 'home'
+        ? 'Recent notes'
+        : sections.find(([key]) => key === currentSection)?.[1];
 
   function clearSearch() {
     setQuery('');
     setFilters(defaultSearchFilters);
     setFiltersOpen(false);
+  }
+
+  async function refreshWorkspace() {
+    const { flushWorkspace, initialize } = useWorkspaceStore.getState();
+    if ((await flushWorkspace()) && !useWorkspaceStore.getState().loading) {
+      await initialize();
+    }
   }
 
   function beginWorkspaceItem(kind: 'file' | 'folder') {
@@ -223,116 +259,187 @@ export function LeftSidebar({ searchInputRef, onCreatedFromTemplate }: LeftSideb
         if (!event.dataTransfer.types.includes('Files')) return;
         event.preventDefault();
         event.stopPropagation();
-        const destination = event.target instanceof Element
-          ? event.target.closest<HTMLElement>('[data-import-folder]')?.dataset.importFolder ?? null : null;
+        const destination =
+          event.target instanceof Element
+            ? (event.target.closest<HTMLElement>('[data-import-folder]')?.dataset.importFolder ??
+              null)
+            : null;
         const dropped = readMarkdownDrop(event.dataTransfer).catch(() => ({
-          entries: [], issues: ['Some dropped items could not be read. Try the file or folder picker.'],
+          entries: [],
+          issues: ['Some dropped items could not be read. Try the file or folder picker.'],
         }));
         openTransfer({ mode: 'import', destination, dropped });
       }}
     >
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="mb-2 flex h-8 shrink-0 items-center gap-2 px-1 text-sm font-medium">
-        <span className="grid size-6 place-items-center rounded-md bg-sidebar-primary font-serif text-sidebar-primary-foreground italic">k</span>
-        Kanso
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto bg-sidebar bg-local">
-        <label className="mb-2 flex h-8 items-center gap-2 rounded-md border border-input bg-background px-2 text-muted-foreground focus-within:border-sidebar-ring">
-          <AppIcon icon={SearchIcon} size="regular" />
-          <input
-            ref={searchInputRef}
-            aria-label="Search notes"
-            placeholder="Search"
-            type="search"
-            className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape' && searching) {
-                event.preventDefault();
-                clearSearch();
-              }
-            }}
-          />
-          <kbd className="shrink-0 rounded-sm border border-sidebar-border px-1 text-xs">Ctrl K</kbd>
-        </label>
-        {!query.trim() && (
-          <Button type="button" size="xs" variant="ghost" className="mb-1 font-normal" aria-expanded={filtersOpen} onClick={() => {
-            if (filtersOpen) clearSearch();
-            else setFiltersOpen(true);
-          }}>Search filters</Button>
-        )}
-        <nav aria-label="Workspace sections" className="space-y-0.5">
-          {sections.map(([key, label, Icon]) => (
-            <button
-              key={key}
+        <div className="mb-2 flex h-8 shrink-0 items-center gap-2 px-1 text-sm font-medium">
+          <span className="grid size-6 place-items-center rounded-md bg-sidebar-primary font-serif text-sidebar-primary-foreground italic">
+            k
+          </span>
+          Kanso
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col">
+          <label className="mb-2 flex h-8 shrink-0 items-center gap-2 rounded-md border border-input bg-background px-2 text-muted-foreground focus-within:border-sidebar-ring">
+            <AppIcon icon={SearchIcon} size="regular" />
+            <input
+              ref={searchInputRef}
+              aria-label="Search notes"
+              placeholder="Search"
+              type="search"
+              className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape' && searching) {
+                  event.preventDefault();
+                  clearSearch();
+                }
+              }}
+            />
+            <kbd className="shrink-0 rounded-sm border border-sidebar-border px-1 text-xs">
+              Ctrl K
+            </kbd>
+          </label>
+          {!query.trim() && (
+            <Button
               type="button"
-              aria-current={!searching && currentSection === key ? 'page' : undefined}
-              className="flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-md px-2 text-left text-sm font-normal hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sidebar-ring aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground"
+              size="xs"
+              variant="ghost"
+              className="mb-1 self-start font-normal"
+              aria-expanded={filtersOpen}
               onClick={() => {
-                cancelDraft();
-                clearSearch();
-                setSection(key);
+                if (filtersOpen) clearSearch();
+                else setFiltersOpen(true);
               }}
             >
-              <AppIcon icon={Icon} size="regular" />
-              {label}
-            </button>
-          ))}
-        </nav>
-        <section aria-label={listTitle} className="mt-3 border-t border-sidebar-border pt-2">
-          <div className="flex min-h-8 items-center justify-between gap-1 ps-2 pe-1">
-            <h2 className="text-xs font-medium text-muted-foreground">{listTitle}</h2>
-            {browsingNotes && !searching && (
-              <div className="flex gap-0.5">
-                <Button variant="ghost" size="icon-xs" title="Import Markdown" aria-label="Import Markdown"
-                  onClick={() => openTransfer({ mode: 'import', destination: null })}>
-                  <AppIcon icon={UploadIcon} />
-                </Button>
-                <Button variant="ghost" size="icon-xs" title="New file" aria-label="New file" onClick={() => beginWorkspaceItem('file')}>
-                  <AppIcon icon={FileAddIcon} />
-                </Button>
-                <Button variant="ghost" size="icon-xs" title="New folder" aria-label="New folder" onClick={() => beginWorkspaceItem('folder')}>
-                  <AppIcon icon={FolderAddIcon} />
-                </Button>
-              </div>
-            )}
-          </div>
-          {searching ? (
-            <WorkspaceSearchResults
-              key={query.trim()}
-              index={searchIndex}
-              query={query}
-              filters={filters}
-              onChangeFilters={setFilters}
-              onOpen={openSearchResult}
-            />
-          ) : currentSection === 'tags' ? (
-            <TagManager />
-          ) : (
-            <FileTree key={currentSection} nodes={visibleNodes}
-              browseFolders={browsingNotes || currentSection === 'archive'} archiveBrowsing={currentSection === 'archive'}
-              onUseTemplate={(id, restoreFocusTarget) => setTemplateRequest({ id, restoreFocusTarget })} />
+              Search filters
+            </Button>
           )}
-          {!searching && currentSection !== 'tags' && !visibleNodes.length && !hasDraft && (
-            <p className="px-2 py-2 text-xs text-muted-foreground">{emptyMessages[currentSection]}</p>
-          )}
-        </section>
-      </div>
-      <footer className="mt-2 shrink-0 border-t border-sidebar-border px-2 pt-2 text-sm">
-        <div className="flex items-center gap-2">
-          <span className="size-1.5 rounded-full bg-sidebar-primary" />
-          Local workspace
+          <nav aria-label="Workspace sections" className="shrink-0 space-y-0.5">
+            {sections.map(([key, label, Icon]) => (
+              <button
+                key={key}
+                type="button"
+                aria-current={!searching && currentSection === key ? 'page' : undefined}
+                className="flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-md px-2 text-left text-sm font-normal hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sidebar-ring aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground"
+                onClick={() => {
+                  cancelDraft();
+                  clearSearch();
+                  setSection(key);
+                }}
+              >
+                <AppIcon icon={Icon} size="regular" />
+                {label}
+              </button>
+            ))}
+          </nav>
+          <section
+            aria-label={listTitle}
+            className="mt-3 flex min-h-0 flex-1 flex-col border-t border-sidebar-border pt-2"
+          >
+            <div className="flex min-h-8 shrink-0 items-center justify-between gap-1 ps-2 pe-1">
+              <h2 className="min-w-0 truncate text-xs font-medium text-muted-foreground">
+                {listTitle}
+              </h2>
+              {browsingNotes && !searching && (
+                <div className="flex shrink-0 gap-0.5">
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    title="New file"
+                    aria-label="New file"
+                    onClick={() => beginWorkspaceItem('file')}
+                  >
+                    <AppIcon icon={FileAddIcon} />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    title="New folder"
+                    aria-label="New folder"
+                    onClick={() => beginWorkspaceItem('folder')}
+                  >
+                    <AppIcon icon={FolderAddIcon} />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    title="Refresh"
+                    aria-label="Refresh"
+                    onClick={refreshWorkspace}
+                  >
+                    <AppIcon icon={RefreshIcon} />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    title="Collapse all"
+                    aria-label="Collapse all"
+                    onClick={() => setExpanded((ids) => (ids.length ? [] : ids))}
+                  >
+                    <AppIcon icon={SquareMinusIcon} />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    title="Import Markdown"
+                    aria-label="Import Markdown"
+                    onClick={() => openTransfer({ mode: 'import', destination: null })}
+                  >
+                    <AppIcon icon={UploadIcon} />
+                  </Button>
+                </div>
+              )}
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              {searching ? (
+                <WorkspaceSearchResults
+                  key={query.trim()}
+                  index={searchIndex}
+                  query={query}
+                  filters={filters}
+                  onChangeFilters={setFilters}
+                  onOpen={openSearchResult}
+                />
+              ) : currentSection === 'tags' ? (
+                <TagManager />
+              ) : (
+                <FileTree
+                  key={currentSection}
+                  nodes={visibleNodes}
+                  browseFolders={browsingNotes || currentSection === 'archive'}
+                  archiveBrowsing={currentSection === 'archive'}
+                  onUseTemplate={(id, restoreFocusTarget) =>
+                    setTemplateRequest({ id, restoreFocusTarget })
+                  }
+                />
+              )}
+              {!searching && currentSection !== 'tags' && !visibleNodes.length && !hasDraft && (
+                <p className="px-2 py-2 text-xs text-muted-foreground">
+                  {emptyMessages[currentSection]}
+                </p>
+              )}
+            </div>
+          </section>
         </div>
-        <p className="mt-0.5 pl-3.5 text-xs text-muted-foreground">Private · on this device</p>
-        <ThemeToggle className="mt-2" size="default" />
-      </footer>
+        <footer className="mt-2 shrink-0 border-t border-sidebar-border px-2 pt-2 text-sm">
+          <div className="flex items-center gap-2">
+            <span className="size-1.5 rounded-full bg-sidebar-primary" />
+            Local workspace
+          </div>
+          <p className="mt-0.5 pl-3.5 text-xs text-muted-foreground">Private · on this device</p>
+          <ThemeToggle className="mt-2" size="default" />
+        </footer>
       </div>
       <UseTemplateDialog
-        template={templateRequest ? (() => {
-          const candidate = find(visibleTree, templateRequest.id);
-          return candidate?.template ? candidate : null;
-        })() : null}
+        template={
+          templateRequest
+            ? (() => {
+                const candidate = find(visibleTree, templateRequest.id);
+                return candidate?.template ? candidate : null;
+              })()
+            : null
+        }
         restoreFocusTarget={templateRequest?.restoreFocusTarget ?? null}
         onClose={() => setTemplateRequest(null)}
         onCreated={() => onCreatedFromTemplate?.()}
@@ -350,11 +457,16 @@ export function LeftSidebar({ searchInputRef, onCreatedFromTemplate }: LeftSideb
         onPointerDown={startResize}
         onKeyDown={(event) => {
           const step = event.shiftKey ? 40 : 10;
-          const nextWidth = event.key === 'ArrowRight' ? width + step
-            : event.key === 'ArrowLeft' ? width - step
-            : event.key === 'Home' ? min
-            : event.key === 'End' ? max
-            : null;
+          const nextWidth =
+            event.key === 'ArrowRight'
+              ? width + step
+              : event.key === 'ArrowLeft'
+                ? width - step
+                : event.key === 'Home'
+                  ? min
+                  : event.key === 'End'
+                    ? max
+                    : null;
           if (nextWidth === null) return;
           event.preventDefault();
           updateSettings({ leftSidebarWidth: nextWidth });

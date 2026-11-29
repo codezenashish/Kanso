@@ -1,7 +1,8 @@
 import { lazy, Suspense, useCallback, useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Tabs } from '@base-ui/react/tabs';
-import { PanelRightCloseIcon } from '@hugeicons/core-free-icons';
+import { HorizontalResizeIcon, PanelRightCloseIcon, TextAlignCenterIcon, TextAlignJustifyIcon } from '@hugeicons/core-free-icons';
+import { editorLayouts } from '@/components/editor/editor-layout';
 import { AppIcon } from '@/components/ui/app-icon';
 import { sidebarContentTransition, sidebarSpring } from '@/components/ui/sidebar-motion';
 import { useShallow } from 'zustand/react/shallow';
@@ -13,6 +14,7 @@ import { readNoteMarkdown } from '@/lib/note-markdown';
 import { tagKey } from '@/lib/note-tags';
 import { cn } from '@/lib/utils';
 import { find, isSourceOnlyNote } from '@/lib/workspace-tree';
+import { updateSettings, useSettingsStore } from '@/stores/settings-store';
 import { useUiStore } from '@/stores/ui-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
 import { NoteLinks } from './note-links';
@@ -30,6 +32,43 @@ type RightSidebarProps = {
 
 const panelButtonClass = 'grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sidebar-ring data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground';
 const panelClass = 'min-w-0 min-h-0 overflow-y-auto overflow-x-hidden bg-sidebar bg-local px-3 pt-1 pb-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sidebar-ring';
+
+const editorLayoutIcons = {
+  comfortable: TextAlignCenterIcon,
+  wide: TextAlignJustifyIcon,
+  'full-width': HorizontalResizeIcon,
+};
+
+function EditorWidthControls({ expanded }: { expanded: boolean }) {
+  const layout = useSettingsStore((state) => state.settings.editorLayout);
+
+  return (
+    <div
+      role="group"
+      aria-label="Editor page width"
+      className={cn(
+        'absolute inset-x-0 bottom-0 flex items-center gap-1 border-t border-sidebar-border bg-sidebar',
+        expanded ? 'h-10 justify-end px-2' : 'flex-col py-2',
+      )}
+    >
+      <AppTooltipGroup delay={350}>
+        {editorLayouts.map(({ id, label }) => (
+          <AppTooltip key={id} content={label} side={expanded ? 'top' : 'left'} gap={6}>
+            <button
+              type="button"
+              aria-label={label}
+              aria-pressed={layout === id}
+              className={cn(panelButtonClass, 'aria-pressed:bg-sidebar-accent aria-pressed:text-sidebar-accent-foreground aria-pressed:ring-1 aria-pressed:ring-inset aria-pressed:ring-sidebar-ring')}
+              onClick={() => updateSettings({ editorLayout: id })}
+            >
+              <AppIcon icon={editorLayoutIcons[id]} size="compact" />
+            </button>
+          </AppTooltip>
+        ))}
+      </AppTooltipGroup>
+    </div>
+  );
+}
 
 export function RightSidebar({ onCollapse, onNavigateHeading }: RightSidebarProps) {
   const aside = useRef<HTMLElement>(null);
@@ -151,7 +190,7 @@ export function RightSidebar({ onCollapse, onNavigateHeading }: RightSidebarProp
         </div>
       </nav>
       {/* Keep panel content at its final width while the sidebar reveals it. */}
-      <div id="note-sidebar-content" className="pointer-events-none absolute inset-y-0 end-0 w-(--sidebar-width)" inert={!open}>
+      <div id="note-sidebar-content" className="pointer-events-none absolute end-0 top-0 bottom-10 w-(--sidebar-width)" inert={!open}>
         <AnimatePresence initial={false}>
           {open && (
             <motion.div
@@ -220,6 +259,7 @@ export function RightSidebar({ onCollapse, onNavigateHeading }: RightSidebarProp
           )}
         </AnimatePresence>
       </div>
+      <EditorWidthControls expanded={open} />
     </motion.aside>
   );
 }

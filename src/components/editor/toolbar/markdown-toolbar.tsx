@@ -35,7 +35,6 @@ import { Select } from '@/components/ui/select';
 import { AppTooltip, AppTooltipGroup } from '@/components/ui/app-tooltip';
 import { cn } from '@/lib/utils';
 import type { CalloutKind } from '../callout-visual';
-import { editorLayouts, type EditorLayout } from '../editor-layout';
 import { parseSafeLinkInput } from '../visual-markdown';
 import { sameFormatting, type FormattingState, type FormatToggle } from './formatting-state';
 
@@ -68,8 +67,6 @@ export type MarkdownAction =
 
 type MarkdownToolbarProps = {
   formats: FormattingState;
-  layout: EditorLayout;
-  onChangeLayout: (layout: EditorLayout) => void;
   onAction: (action: MarkdownAction) => void;
   onReturnFocus: () => void;
   onAttachFile: () => void;
@@ -84,7 +81,7 @@ const calloutItems: { kind: CalloutKind; label: string; Icon: IconSvgElement }[]
   { kind: 'caution', label: 'Caution callout', Icon: ShieldAlertIcon },
 ];
 
-export const MarkdownToolbar = memo(function MarkdownToolbar({ formats, layout, onChangeLayout, onAction, onReturnFocus, onAttachFile, attachingFile }: MarkdownToolbarProps) {
+export const MarkdownToolbar = memo(function MarkdownToolbar({ formats, onAction, onReturnFocus, onAttachFile, attachingFile }: MarkdownToolbarProps) {
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkTarget, setLinkTarget] = useState('');
   const [moreOpen, setMoreOpen] = useState(false);
@@ -223,9 +220,6 @@ export const MarkdownToolbar = memo(function MarkdownToolbar({ formats, layout, 
           disabled={attachingFile} onMouseDown={(event) => event.preventDefault()} onClick={() => onAttachFile()}>
           <AppIcon icon={Attachment01Icon} />
         </Button>
-        <Select aria-label="Editor layout" className="h-8 w-36 shrink-0 text-xs" value={layout}
-          options={editorLayouts.map(({ id, label }) => ({ value: id, label }))}
-          onValueChange={(value) => { const selected = editorLayouts.find(({ id }) => id === value); if (selected) onChangeLayout(selected.id); }} />
       </div>
       {linkOpen && (
         <form
@@ -361,9 +355,7 @@ export const MarkdownToolbar = memo(function MarkdownToolbar({ formats, layout, 
     </div>
   );
 }, (previous, next) =>
-  previous.layout === next.layout
-  && previous.onChangeLayout === next.onChangeLayout
-  && previous.onAction === next.onAction
+  previous.onAction === next.onAction
   && previous.onReturnFocus === next.onReturnFocus
   && previous.onAttachFile === next.onAttachFile
   && previous.attachingFile === next.attachingFile

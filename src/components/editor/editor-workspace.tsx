@@ -4,10 +4,9 @@ import { AppIcon } from '@/components/ui/app-icon';
 import { useShallow } from 'zustand/react/shallow';
 import { Button } from '@/components/ui/button';
 import { getNoteFormat, isSourceOnlyNote } from '@/lib/workspace-tree';
-import { updateSettings, useSettingsStore } from '@/stores/settings-store';
+import { useSettingsStore } from '@/stores/settings-store';
 import { useUiStore } from '@/stores/ui-store';
 import { useWorkspaceStore } from '@/stores/workspace-store';
-import type { EditorLayout } from './editor-layout';
 import type { WikiEditorActions } from './wiki-visual';
 import { MarkdownEditor, type MarkdownEditorHandle } from './markdown-editor';
 
@@ -21,10 +20,6 @@ type EditorWorkspaceProps = {
   ref?: Ref<EditorWorkspaceHandle>;
   onCursorOffset?: (offset: number) => void;
 };
-
-function changeEditorLayout(editorLayout: EditorLayout) {
-  updateSettings({ editorLayout });
-}
 
 export function EditorWorkspace({ ref, onCursorOffset }: EditorWorkspaceProps) {
   const { editorView, editorLayout, editorFont, editorFontSize, editorLineHeight } = useSettingsStore(
@@ -112,7 +107,6 @@ export function EditorWorkspace({ ref, onCursorOffset }: EditorWorkspaceProps) {
         value={note.content ?? ''}
         view={view}
         layout={editorLayout}
-        onChangeLayout={changeEditorLayout}
         wiki={wiki}
         sourceLabel={format === 'text' ? 'Plain text' : format === 'yaml' ? 'YAML source' : undefined}
         onChange={changeContent}

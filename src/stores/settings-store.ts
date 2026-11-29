@@ -8,6 +8,13 @@ export const editorLineHeightRange = { min: 1.2, max: 2.5 };
 export const sidebarMinWidth = 220;
 export const sidebarMaxWidth = 520;
 export const leftSidebarWidthRange = { min: 220, max: 420 };
+export const autoSaveModes = [
+  { id: 'off', label: 'Off' },
+  { id: 'afterDelay', label: 'After Delay' },
+  { id: 'onFocusChange', label: 'On Focus Change' },
+  { id: 'onWindowChange', label: 'On Window Change' },
+] as const;
+export const maxAutoSaveDelay = 2_147_483_647;
 
 const themes = ['light', 'dark', 'system'] as const;
 const editorViews = ['source', 'document'] as const;
@@ -26,6 +33,8 @@ export type Settings = {
   codeBlockLineNumbers: boolean;
   codeBlockWordWrap: boolean;
   focusModeShortcut: 'mod-shift-f' | 'mod-shift-z' | 'off';
+  autoSave: (typeof autoSaveModes)[number]['id'];
+  autoSaveDelay: number;
   sidebarPanel: (typeof sidebarPanelIds)[number];
   rightSidebarOpen: boolean;
   sidebarWidth: number;
@@ -42,6 +51,8 @@ export const defaultSettings: Readonly<Settings> = Object.freeze({
   codeBlockLineNumbers: false,
   codeBlockWordWrap: false,
   focusModeShortcut: 'mod-shift-f',
+  autoSave: 'afterDelay',
+  autoSaveDelay: 180,
   sidebarPanel: 'outline',
   rightSidebarOpen: false,
   sidebarWidth: 256,
@@ -81,6 +92,8 @@ function validateSettings(value: Readonly<Record<string, unknown>>): Readonly<Se
     codeBlockLineNumbers: typeof value.codeBlockLineNumbers === 'boolean' ? value.codeBlockLineNumbers : defaultSettings.codeBlockLineNumbers,
     codeBlockWordWrap: typeof value.codeBlockWordWrap === 'boolean' ? value.codeBlockWordWrap : defaultSettings.codeBlockWordWrap,
     focusModeShortcut: choose(value.focusModeShortcut, ['mod-shift-f', 'mod-shift-z', 'off'] as const, defaultSettings.focusModeShortcut),
+    autoSave: autoSaveModes.find(({ id }) => id === value.autoSave)?.id ?? defaultSettings.autoSave,
+    autoSaveDelay: Math.round(boundedNumber(value.autoSaveDelay, defaultSettings.autoSaveDelay, 0, maxAutoSaveDelay)),
     sidebarPanel: choose(value.sidebarPanel, sidebarPanelIds, defaultSettings.sidebarPanel),
     rightSidebarOpen: value.rightSidebarOpen === true,
     sidebarWidth: Math.round(boundedNumber(value.sidebarWidth, defaultSettings.sidebarWidth, sidebarMinWidth, sidebarMaxWidth)),
@@ -101,6 +114,8 @@ function settingsEqual(left: Readonly<Settings>, right: Readonly<Settings>) {
     && left.codeBlockLineNumbers === right.codeBlockLineNumbers
     && left.codeBlockWordWrap === right.codeBlockWordWrap
     && left.focusModeShortcut === right.focusModeShortcut
+    && left.autoSave === right.autoSave
+    && left.autoSaveDelay === right.autoSaveDelay
     && left.sidebarPanel === right.sidebarPanel
     && left.rightSidebarOpen === right.rightSidebarOpen
     && left.sidebarWidth === right.sidebarWidth

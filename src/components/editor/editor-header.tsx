@@ -46,10 +46,7 @@ export function EditorHeader({ rightSidebarToggleRef, onRememberSelection }: Edi
     files,
     activeId,
     location,
-    loading,
-    saveStatus,
-    hasRecoverySnapshot,
-    saveWorkspace,
+    dirtyFiles,
     openFile,
     closeFile,
     closeOtherFiles,
@@ -61,10 +58,7 @@ export function EditorHeader({ rightSidebarToggleRef, onRememberSelection }: Edi
       files: state.files,
       activeId: state.activeNode?.id ?? '',
       location: state.editorLocation,
-      loading: state.loading,
-      saveStatus: state.saveStatus,
-      hasRecoverySnapshot: state.recoverySnapshot !== null,
-      saveWorkspace: state.saveWorkspace,
+      dirtyFiles: state.dirtyFiles,
       openFile: state.openFile,
       closeFile: state.closeFile,
       closeOtherFiles: state.closeOtherFiles,
@@ -92,9 +86,6 @@ export function EditorHeader({ rightSidebarToggleRef, onRememberSelection }: Edi
   const sourceOnly = location ? /\.(?:ya?ml)$/i.test(location.note.name) : false;
   const view: EditorView = sourceOnly ? 'source' : storedView;
   const documentMode = view === 'document';
-  const saved = saveStatus === 'saved' && !hasRecoverySnapshot;
-  const saving = saveStatus === 'saving';
-  const unsaved = saveStatus === 'unsaved';
   const modeUnavailableReason = !activeId
     ? 'Open a note to switch editor modes'
     : sourceOnly
@@ -113,7 +104,7 @@ export function EditorHeader({ rightSidebarToggleRef, onRememberSelection }: Edi
   }
 
   return (
-    <header hidden={focusMode} className="relative z-10 flex h-13 shrink-0 items-center gap-2 border-b border-border bg-sidebar px-2 text-sidebar-foreground sm:px-4">
+    <header hidden={focusMode} className="@container/editor-header relative z-10 flex h-13 min-w-0 shrink-0 items-center gap-2 border-b border-border bg-sidebar px-2 text-sidebar-foreground sm:px-4">
       <Button
         variant="ghost"
         size="icon-sm"
@@ -126,6 +117,7 @@ export function EditorHeader({ rightSidebarToggleRef, onRememberSelection }: Edi
       <FileTabs
         files={files}
         activeId={activeId}
+        dirtyFiles={dirtyFiles}
         actions={{
           select: openFile,
           close: closeFile,
@@ -137,10 +129,6 @@ export function EditorHeader({ rightSidebarToggleRef, onRememberSelection }: Edi
         }}
       />
       {location && <EditorBreadcrumb location={location} onReveal={revealExplorerNode} />}
-      <span role="status" className="sr-only lg:not-sr-only lg:w-28 lg:shrink-0 lg:truncate lg:text-xs lg:text-muted-foreground">
-        {loading ? 'Opening workspace…' : saved ? 'Saved locally' : saving ? 'Saving…' : unsaved ? 'Unsaved changes' : 'Save issue'}
-      </span>
-      <Button variant="ghost" size="sm" className="hidden lg:inline-flex" onClick={saveWorkspace} disabled={loading || saved || saving} title="Save workspace (Ctrl/Cmd+S)">Save</Button>
       <div className="flex shrink-0 items-center gap-0.5">
         <Button
           variant="ghost"
