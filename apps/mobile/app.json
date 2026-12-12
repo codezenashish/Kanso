@@ -4,16 +4,30 @@
     "slug": "kanso-mobile",
     "version": "0.1.0",
     "scheme": "kanso-mobile",
-    "platforms": ["android", "ios"],
+    "platforms": [
+      "android",
+      "ios"
+    ],
     "userInterfaceStyle": "automatic",
+    "icon": "./assets/icons/icon.png",
     "ios": {
       "bundleIdentifier": "com.ashish.kanso.mobile",
       "supportsTablet": true
     },
     "android": {
-      "package": "com.ashish.kanso.mobile"
+      "package": "com.ashish.kanso.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icons/adaptive-foreground.png",
+        "backgroundColor": "#211c17",
+        "monochromeImage": "./assets/icons/adaptive-monochrome.png"
+      }
     },
-    "plugins": ["expo-router", "expo-sqlite", "expo-file-system"],
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-file-system",
+      "expo-status-bar"
+    ],
     "experiments": {
       "typedRoutes": true
     }

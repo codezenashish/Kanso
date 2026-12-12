@@ -1,0 +1,96 @@
+@import 'tailwindcss';
+
+@custom-variant dark {
+  &:where(:root.dark, :root.dark *) {
+    @slot;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not(.light), :root:not(.light) *) {
+      @slot;
+    }
+  }
+}
+
+:root {
+  color-scheme: light dark;
+
+  --background: light-dark(#faf8f2, #211c17);
+  --foreground: light-dark(#211c16, #f3eadb);
+  --primary: light-dark(#594427, #dfbb83);
+  --primary-foreground: var(--background);
+  --secondary: light-dark(#efefe6, #322a22);
+  --secondary-foreground: light-dark(#695940, #e1cdb1);
+  --secondary-hover: color-mix(in oklch, var(--secondary), var(--foreground) 5%);
+  --muted: light-dark(#f4e5cd, #3b3025);
+  --muted-foreground: light-dark(#5d5042, #cbb8a0);
+  --border: light-dark(#e5d9c7, #564839);
+  --input: light-dark(#917e66, #95816a);
+  --ring: var(--primary);
+  --destructive: light-dark(#a5362b, #ff9d91);
+  --page-wash:
+    radial-gradient(ellipse at 15% 65%, var(--muted), transparent 54%),
+    radial-gradient(ellipse at 88% 10%, var(--secondary), transparent 55%);
+
+  --type-sans: var(--font-inter, Inter), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --type-serif: var(--font-eb-garamond, "Iowan Old Style", Georgia, serif);
+  --type-mono: var(--font-geist-mono, ui-monospace), monospace;
+  --radius: 0.625rem;
+}
+
+:root.light {
+  color-scheme: light;
+}
+
+:root.dark {
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --background-image-page-wash: var(--page-wash);
+
+  --font-sans: var(--type-sans);
+  --font-mono: var(--type-mono);
+  --font-serif: var(--type-serif);
+  --font-heading: var(--type-sans);
+
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-3xl: calc(var(--radius) * 2.2);
+}
+
+@layer base {
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+}
+
+@layer components {
+  .heading {
+    @apply text-2xl md:text-3xl lg:text-4xl font-bold text-foreground;
+  }
+  .subheading {
+    @apply text-base sm:text-lg font-semibold tracking-tight text-foreground;
+  }
+  .body-text {
+    @apply text-sm md:text-base lg:text-lg text-muted-foreground;
+  }
+  .small-text {
+    @apply text-xs md:text-sm lg:text-base text-muted-foreground;
+  }
+}

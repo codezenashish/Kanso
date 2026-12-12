@@ -1,1 +1,1 @@
-export { WorkspaceScreen as default } from '@/features/workspace/workspace-screen';
+export { EditorProbeScreen as default } from '@/features/editor-probe/editor-probe-screen';

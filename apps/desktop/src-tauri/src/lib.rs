@@ -9,6 +9,24 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(database::WorkspaceDatabase::default())
         .setup(|app| {
+            #[cfg(target_os = "linux")]
+            {
+                use gtk::{gdk::EventType, glib::Propagation, prelude::WidgetExt};
+                use tauri::Manager;
+
+                if let Some(window) = app.get_webview_window("main") {
+                    window.with_webview(|webview| {
+                        // WebKitGTK handles touchpad pinch before it reaches the page.
+                        webview.inner().connect_event(|_, event| {
+                            if event.event_type() == EventType::TouchpadPinch {
+                                Propagation::Stop
+                            } else {
+                                Propagation::Proceed
+                            }
+                        });
+                    })?;
+                }
+            }
             #[cfg(desktop)]
             window_state::attach(app);
             Ok(())

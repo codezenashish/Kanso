@@ -71,3 +71,4 @@ target/
 
 # Turborepo task cache
 .turbo/
+docs/

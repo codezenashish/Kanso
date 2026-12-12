@@ -109,6 +109,17 @@
   --shadow-2xl: 0px 6px 15px 0px hsl(0 0% 0% / 0.75);
 }
 
+.desktop-webview {
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: pan-x pan-y;
+}
+
+.desktop-webview :where(input, textarea, [contenteditable="true"], [contenteditable="plaintext-only"], .cm-content, .visual-markdown) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
