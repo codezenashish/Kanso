@@ -1,0 +1,34 @@
+.docs-article {
+  font-size: 1rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.docs-article > :first-child { margin-block-start: 0; }
+.docs-article > * + * { margin-block-start: 1rem; }
+
+.docs-article :is(h2, h3) {
+  scroll-margin-top: 1.5rem;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+
+.docs-article h2 { margin-block-start: 2rem; font-size: 1.5rem; }
+.docs-article h3 { margin-block-start: 1.5rem; font-size: 1.125rem; }
+.docs-article a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 0.18em; }
+.docs-article ul { list-style: disc; }
+.docs-article ol { list-style: decimal; }
+.docs-article :is(ul, ol) { padding-inline-start: 1.5rem; }
+.docs-article li + li { margin-block-start: 0.375rem; }
+.docs-article li > :is(ol, ul) { margin-block-start: 0.375rem; }
+.docs-article blockquote { border-inline-start: 2px solid var(--border-strong); padding-inline-start: 1rem; color: var(--muted-foreground); }
+.docs-article :not(pre) > code { background: var(--surface-muted); padding: 0.1em 0.28em; font-size: 0.875em; }
+.docs-code { min-width: 0; border: 1px solid var(--border); background: var(--surface-muted); }
+.docs-code pre { overflow-x: auto; padding: 0.875rem; font-size: 0.8125rem; }
+.docs-code pre:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
+.docs-code pre code { font: inherit; }
+.docs-code pre .hljs-comment { color: var(--muted-foreground); font-style: italic; }
+.docs-code pre :is(.hljs-keyword, .hljs-symbol, .hljs-literal, .hljs-number, .hljs-attr) { color: var(--accent-text); font-weight: 600; }
+.docs-code pre :is(.hljs-string, .hljs-variable, .hljs-params, .hljs-meta) { color: var(--muted-foreground); }
+.docs-code pre :is(.hljs-built_in, .hljs-title, .hljs-section) { font-weight: 650; }

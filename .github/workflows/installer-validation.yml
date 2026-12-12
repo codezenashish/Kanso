@@ -1,4 +1,4 @@
-name: Validate desktop installers
+name: Build and publish desktop installers
 on:
   pull_request:
   push:
@@ -17,9 +17,19 @@ jobs:
       matrix:
         include:
           - os: ubuntu-22.04
-            bundles: deb,appimage
+            bundles: deb,appimage,rpm
+            artifact: linux-x64
           - os: windows-2022
             bundles: nsis,msi
+            artifact: windows-x64
+          - os: macos-15
+            bundles: dmg
+            artifact: macos-arm64
+            mac_arch: arm64
+          - os: macos-15-intel
+            bundles: dmg
+            artifact: macos-x64
+            mac_arch: x86_64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -31,7 +41,7 @@ jobs:
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libxdo-dev patchelf libfuse2 xdg-utils xvfb xauth sqlite3 dbus
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libxdo-dev patchelf libfuse2 xdg-utils xvfb xauth sqlite3 dbus rpm cpio
       - run: rustup update stable
       - run: rustup default stable
       - run: pnpm install --frozen-lockfile
@@ -41,15 +51,72 @@ jobs:
       - run: cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --all -- --check
       - run: cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --all-targets -- -D warnings
       - run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --all-targets
-      - run: pnpm tauri build --ci --bundles ${{ matrix.bundles }} -- --locked
+      - name: Build Linux and Windows installers
+        if: runner.os != 'macOS'
+        run: pnpm tauri build --ci --bundles ${{ matrix.bundles }} -- --locked
         env:
           APPIMAGE_EXTRACT_AND_RUN: '1'
+      - name: Build macOS validation image
+        if: runner.os == 'macOS' && github.ref_type != 'tag'
+        run: pnpm tauri build --ci --bundles dmg -- --locked
+        env:
+          APPLE_SIGNING_IDENTITY: '-'
+      - name: Sign, notarize, and build macOS release image
+        if: runner.os == 'macOS' && github.ref_type == 'tag'
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          for secret in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            if [[ -z "${!secret}" ]]; then
+              echo "::error::Configure $secret before publishing macOS installers."
+              exit 1
+            fi
+          done
+          pnpm tauri build --ci --bundles dmg -- --locked
+      - name: Verify macOS disk image, architecture, and signature
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          EXPECTED_ARCH: ${{ matrix.mac_arch }}
+        run: |
+          set -euo pipefail
+          bundle="$PWD/apps/desktop/src-tauri/target/release/bundle"
+          images=("$bundle"/dmg/*.dmg)
+          test "${#images[@]}" -eq 1
+          hdiutil verify "${images[0]}"
+          mount_dir="$(mktemp -d)"
+          hdiutil attach "${images[0]}" -readonly -nobrowse -mountpoint "$mount_dir"
+          trap 'hdiutil detach "$mount_dir"; rmdir "$mount_dir"' EXIT
+          app="$mount_dir/Kanso.app"
+          executable="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")"
+          test "$(lipo -archs "$app/Contents/MacOS/$executable")" = "$EXPECTED_ARCH"
+          codesign --verify --deep --strict "$app"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            xcrun stapler validate "$app"
+          fi
       - name: Smoke test Debian and AppImage packages
         if: runner.os == 'Linux'
         run: |
           dbus-run-session -- xvfb-run -a bash .github/scripts/smoke-linux.sh --installer \
             "$PWD"/apps/desktop/src-tauri/target/release/bundle/deb/*.deb \
             "$PWD"/apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+      - name: Smoke test RPM payload
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          packages=("$PWD"/apps/desktop/src-tauri/target/release/bundle/rpm/*.rpm)
+          test "${#packages[@]}" -eq 1
+          test "$(rpm -qp --queryformat '%{ARCH}' "${packages[0]}")" = x86_64
+          scratch="$(mktemp -d)"
+          trap 'rm -rf -- "$scratch"' EXIT
+          (cd "$scratch" && rpm2cpio "${packages[0]}" | cpio -id --quiet)
+          dbus-run-session -- xvfb-run -a bash .github/scripts/smoke-linux.sh --launch "$scratch/usr/bin/kanso"
       - if: runner.os == 'Windows'
         uses: actions/setup-python@v5
         with:
@@ -60,16 +127,19 @@ jobs:
         run: ./.github/scripts/smoke-windows.ps1 -Bundle apps/desktop/src-tauri/target/release/bundle
       - uses: actions/upload-artifact@v4
         with:
-          name: Kanso-${{ runner.os }}-installers
+          name: Kanso-${{ matrix.artifact }}-installers
           if-no-files-found: error
           path: |
             apps/desktop/src-tauri/target/release/bundle/deb/*.deb
             apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage
             apps/desktop/src-tauri/target/release/bundle/nsis/*.exe
             apps/desktop/src-tauri/target/release/bundle/msi/*.msi
-  draft-release:
+            apps/desktop/src-tauri/target/release/bundle/rpm/*.rpm
+            apps/desktop/src-tauri/target/release/bundle/dmg/*.dmg
+  publish-release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: package
+    environment: desktop-release
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -79,8 +149,7 @@ jobs:
         with:
           pattern: Kanso-*-installers
           path: installers
-          merge-multiple: true
-      - name: Create draft release with verified installer artifacts
+      - name: Stage and publish verified installers
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -96,11 +165,20 @@ jobs:
           [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
           test "$GITHUB_REF_NAME" = "v$version"
           mkdir release-assets
-          for extension in deb AppImage exe msi; do
-            mapfile -d '' matches < <(find installers -type f -name "*.$extension" -print0)
+          stage() {
+            local artifact="$1" pattern="$2"
+            local -a matches
+            mapfile -d '' matches < <(find "installers/Kanso-$artifact-installers" -type f -name "$pattern" -print0)
             test "${#matches[@]}" -eq 1
             cp -- "${matches[0]}" release-assets/
-          done
+          }
+          stage linux-x64 '*.deb'
+          stage linux-x64 '*.AppImage'
+          stage linux-x64 '*.rpm'
+          stage windows-x64 '*.exe'
+          stage windows-x64 '*.msi'
+          stage macos-arm64 '*_aarch64.dmg'
+          stage macos-x64 '*_x64.dmg'
           (cd release-assets && sha256sum -- * > SHA256SUMS.txt)
           if draft=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq '.isDraft'); then
             if [[ "$draft" != true ]]; then
@@ -111,3 +189,4 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" release-assets/* --verify-tag --draft --generate-notes --title "Kanso $version"
           fi
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest

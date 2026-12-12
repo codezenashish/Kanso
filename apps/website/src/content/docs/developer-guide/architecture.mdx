@@ -1,0 +1,14 @@
+## Desktop frontend and native backend
+
+The desktop frontend lives in `apps/desktop`. It uses React, TypeScript, Vite, and Tailwind. CodeMirror powers Markdown source editing, and Tiptap powers visual editing.
+
+Tauri owns the native integration under `apps/desktop/src-tauri`. The Rust backend uses SQLx and SQLite for workspace storage, migrations, version history, and attachment operations.
+
+## Shared packages
+
+- `@kanso/core` owns note and workspace logic.
+- `@kanso/editor` owns Markdown conversion and text operations.
+- `@kanso/database` owns workspace serialization and legacy data parsing.
+- `@kanso/types`, `@kanso/utils`, and `@kanso/config` provide shared contracts, helpers, and configuration.
+
+The root pnpm workspace manages dependencies, and Turborepo runs workspace tasks. The marketing site and these docs live in `apps/website` and use the Next.js App Router.

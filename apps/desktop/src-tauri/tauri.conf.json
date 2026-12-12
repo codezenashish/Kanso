@@ -52,6 +52,9 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "macOS": {
+      "minimumSystemVersion": "12.0"
+    },
     "publisher": "Ashish",
     "homepage": "https://github.com/codezenashish/Kanso",
     "category": "Productivity",

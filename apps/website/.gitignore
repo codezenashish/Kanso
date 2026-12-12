@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# The website ships these documentation sources.
+!/src/app/docs/
+!/src/components/docs/
+!/src/content/docs/

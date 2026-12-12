@@ -1,0 +1,22 @@
+## Propose a focused change
+
+Discuss larger changes in an issue before starting work. For bugs, include the Kanso version, operating system, reproduction steps, and an example with synthetic notes. Use [private reporting](https://github.com/codezenashish/Kanso/security/advisories/new) for security issues.
+
+## Run the checks
+
+From the repository root:
+
+```bash
+pnpm typecheck
+pnpm lint
+pnpm test
+cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --all -- --check
+cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --all-targets -- -D warnings
+cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --all-targets
+```
+
+Exercise the affected native behavior. For persistence, parsing, migrations, and file operations, include regression coverage. Add new SQLite migrations and keep existing migrations intact. Test upgrades with synthetic data and a reopened database.
+
+## Open a pull request
+
+Describe the user-facing change, the platform you tested on, and the checks you ran. Keep personal workspaces, logs, credentials, and installers out of commits. Contributions are distributed under the MIT license.

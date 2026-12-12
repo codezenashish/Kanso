@@ -1,0 +1,23 @@
+## Toolchain
+
+Use Node.js 24 or 26, pnpm 12.23.0, and Rust 1.94 or newer. Install the [Tauri development prerequisites](https://v2.tauri.app/start/prerequisites/) for your host, including the native WebView and build tools where required.
+
+## Run the native desktop app
+
+From the repository root:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm tauri dev
+```
+
+The root command forwards to the desktop package. It starts the frontend and opens the app in Tauri so SQLite and file dialogs are available.
+
+## Run the frontend or website separately
+
+```bash
+pnpm --filter @kanso/desktop dev
+pnpm --filter website dev
+```
+
+The standalone desktop frontend and Tauri both use the same Vite port. Stop the frontend before running `pnpm tauri dev`. The website has its own Next.js dev server.

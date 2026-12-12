@@ -1,0 +1,42 @@
+Follow [Project Setup](/docs/developer-guide/project-setup) before running these commands. Build installers on the corresponding target operating system.
+
+## Build the desktop binary
+
+```bash
+pnpm tauri build --no-bundle -- --locked
+```
+
+The Tauri command builds the frontend before compiling the locked Rust dependencies.
+
+## Build installers
+
+On Linux:
+
+```bash
+APPIMAGE_EXTRACT_AND_RUN=1 pnpm tauri build --bundles deb,appimage,rpm -- --locked
+```
+
+On Windows:
+
+````powershell
+pnpm tauri build --bundles nsis,msi -- --locked
+````
+
+On macOS:
+
+```bash
+pnpm tauri build --bundles dmg -- --locked
+```
+
+The default bundle output is `apps/desktop/src-tauri/target/release/bundle/`. Public macOS releases require signing and notarization. The release workflow verifies native installer artifacts before publishing a version tag.
+
+## Arch Linux
+
+From a checkout with the Arch packaging prerequisites and a compatible Rust toolchain installed:
+
+```bash
+cd packaging/arch
+makepkg -si
+```
+
+This builds the local checkout and installs the resulting Arch package.

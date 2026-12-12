@@ -1,0 +1,11 @@
+## Where files live
+
+Kanso stores the workspace database, `kanso.db`, and managed attachments under the operating system’s local app-data directory for `com.ashish.kanso`. Kanso uses SQLite for notes, folders, tags, tabs, and version snapshots. Desktop settings are stored in the app webview’s local storage.
+
+Writing and local search work offline without an account. Opening external links or loading remote images requires an internet connection.
+
+## Back up and restore
+
+Open **Settings → Files & Attachments** to back up notes, attachments, and version history together. Restore uses the backup manifest and adds a **Recovered workspace** folder. Keep the backup in a location you can access if you replace your device.
+
+[Markdown export](/docs/user-guide/import-and-export#export-markdown) gives you readable copies of notes. The recovery JSON available after certain save failures contains notes and metadata.

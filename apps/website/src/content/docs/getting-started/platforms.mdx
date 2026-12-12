@@ -1,0 +1,23 @@
+Choose only a package that appears in the [download picker](/#install). The formats below describe how to install each package when available.
+
+## Windows
+
+The release workflow builds x64 EXE and MSI installers. Choose one, open it from Downloads, and follow the prompts. Launch Kanso from the Start menu.
+
+Kanso uses Microsoft Edge WebView2. Setup can download the runtime if it is missing. If setup cannot do so, check your network or ask your administrator.
+
+## Linux
+
+Choose the format your distribution supports. The release workflow uses Ubuntu 22.04 as its x64 build baseline.
+
+- **Debian and Ubuntu:** Open the `.deb` in your distribution’s package installer.
+- **RPM-based distributions:** Open the `.rpm` in a compatible software installer if the release includes one. Your distribution needs GTK 3 and WebKitGTK 4.1.
+- **AppImage:** In your file manager, open the file properties and grant permission to run it as a program. Then open the file. If your system lacks FUSE support, use a native package when available.
+
+The [Arch build recipe](/docs/developer-guide/building-from-source#arch-linux) is a separate source installation option.
+
+## macOS
+
+When a disk image is available, choose Apple Silicon or Intel based on **About This Mac**. The release configuration targets macOS 12 or later. Open the `.dmg`, drag Kanso to **Applications**, and launch it from there.
+
+If an installer is unavailable or cannot open, see [Troubleshooting](/docs/troubleshooting#installation-issues).
