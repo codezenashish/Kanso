@@ -10,7 +10,8 @@ import { commitAndReopenProbe, readProbeText } from './probe-storage';
 const localPage = { html: editorHtml };
 
 export function EditorProbeScreen() {
-  const webView = useRef<WebView>(null);
+  // WebView defaults its extra-props type to undefined, which collapses its props to never.
+  const webView = useRef<WebView<unknown>>(null);
   const currentSession = useRef(0);
   const nextRequest = useRef(0);
   const pendingSave = useRef<{ requestId: number; timeout: ReturnType<typeof setTimeout> } | null>(null);
@@ -107,7 +108,7 @@ export function EditorProbeScreen() {
           }} />
         </View>
       </View>
-      <WebView
+      <WebView<unknown>
         ref={webView}
         source={localPage}
         originWhitelist={['*']}
