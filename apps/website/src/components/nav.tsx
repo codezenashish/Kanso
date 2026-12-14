@@ -32,8 +32,11 @@ export function Nav({ documentation = false }: { documentation?: boolean }) {
         }}
       >
         <Link href="/" className="col-start-1 row-start-1 inline-flex min-h-11 w-fit items-center gap-2 font-semibold tracking-tight" onClick={() => setOpen(false)}>
-          <span aria-hidden="true" className="size-6 shrink-0 bg-[url('/favicon.ico')] bg-contain bg-center bg-no-repeat" />
-          Kanso
+          <span aria-hidden="true" className="site-brand-logo size-6 shrink-0" />
+          <span className="inline-flex items-baseline gap-[0.055em] text-lg font-bold tracking-[-0.085em]">
+            KANSO
+            <span aria-hidden="true" className="size-[0.115em] shrink-0 bg-accent" />
+          </span>
         </Link>
         <button
           ref={menuButton}

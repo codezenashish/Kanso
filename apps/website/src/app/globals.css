@@ -39,6 +39,14 @@
   --primary-foreground: #171717;
 }
 
+.site-brand-logo {
+  background: url("/kanso-light.svg") center / 140% no-repeat;
+}
+
+:root.dark .site-brand-logo {
+  background-image: url("/kanso-dark.svg");
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

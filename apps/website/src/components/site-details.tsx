@@ -95,7 +95,7 @@ export function Footer() {
             >
               <span
                 aria-hidden="true"
-                className="size-6 shrink-0 bg-[url('/favicon.ico')] bg-contain bg-center bg-no-repeat"
+                className="site-brand-logo size-6 shrink-0"
               />
               Kanso Notes
             </Link>
